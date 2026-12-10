@@ -1,0 +1,8 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+if not exist build\hunter.dll call setup.cmd
+if not exist build\hunter.dll (pause & exit /b 1)
+echo Ouvre http://127.0.0.1:8765 pour utiliser BiomeHunter.
+python hunt.py serve
+if errorlevel 1 pause

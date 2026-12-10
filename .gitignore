@@ -1,0 +1,14 @@
+/build/
+/.cache/
+/data/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.jar
+*.mca
+*.zip
+*.dll
+*.so
+*.dylib
+*.log
+.env

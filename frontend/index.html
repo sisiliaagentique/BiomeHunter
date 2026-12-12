@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111511">
+  <title>BiomeHunter · Atlas des déserts</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+
+<body>
+  <aside><a class="brand" href="#overview" aria-label="BiomeHunter, accueil"><span class="mark"
+        aria-hidden="true">◈</span>BiomeHunter</a>
+    <nav aria-label="Navigation"><a href="#overview">◫ &nbsp; Vue d’ensemble</a><a href="#atlas">⌖ &nbsp; Atlas des
+        biomes</a><a href="#ranking">≡ &nbsp; Classement</a><button id="settings">⚙ &nbsp; Paramètres</button></nav>
+    <section class="sidefoot"><span class="light"></span> <b id="link">Connexion…</b>
+      <p>Minecraft Java · 1.21.1</p>
+    </section>
+  </aside>
+  <main id="overview">
+    <header>
+      <div class="overline"><i></i> OBSERVATOIRE DES BIOMES</div>
+      <h1>Atlas des déserts<span>.</span></h1>
+      <p class="subtitle">Recherche de déserts contigus dans l’Overworld vanilla.</p>
+    </header>
+    <div class="actions"><span id="state" class="pill">Inactif</span><button class="primary" id="start">Démarrer une
+        recherche</button><button id="pause" hidden>Pause</button><button id="resume" hidden>Reprendre</button><button
+        id="stop" hidden>Arrêter</button></div>
+    <div class="metrics">
+      <article><label>Meilleure estimation</label><strong id="best">—</strong><small>blocs² de désert</small></article>
+      <article><label>Seeds terminées</label><strong id="completed">0</strong><small id="partial">0 en cours</small>
+      </article>
+      <article><label>Débit du moteur</label><strong id="speed">—</strong><small>échantillons / seconde active</small>
+      </article>
+      <article><label>Candidats conservés</label><strong id="count">0</strong><small id="queue">Vérification
+          disponible</small></article>
+    </div>
+    <section class="panel" id="atlas">
+      <div class="panelhead">
+        <div>
+          <div class="overline">CARTOGRAPHIE</div>
+          <h2>Carte du biome</h2>
+        </div>
+        <div class="mapactions"><button id="fit">Centrer</button><button id="circle">Rayon entier</button><button
+            id="png">PNG ↓</button></div>
+      </div>
+      <div class="mapbox"><canvas id="canvas" tabindex="0"
+          aria-label="Carte interactive des échantillons, touches fléchées et + ou − pour naviguer"></canvas>
+        <div class="mapbadge" id="mapbadge">Aucune carte sélectionnée</div>
+        <div class="zooms"><button id="plus" aria-label="Zoom avant">+</button><button id="minus"
+            aria-label="Zoom arrière">−</button></div>
+        <div class="mapread" id="readout">X — &nbsp; Z —</div>
+      </div>
+      <div class="legend"><span><i class="sand"></i> Désert</span><span><i class="other"></i> Autre biome</span><span><i
+            class="unknown"></i> Sans échantillon</span><span><i class="verified"></i> Test vanilla</span><span
+          class="end" id="stride">—</span></div>
+    </section>
+    <section class="panel" id="ranking">
+      <div class="panelhead">
+        <div>
+          <div class="overline">RÉSULTATS PERSISTANTS</div>
+          <h2>Classement</h2>
+        </div><a class="button" href="/api/records.csv" download>CSV ↓</a>
+      </div>
+      <div class="filters"><button id="est" aria-pressed="true">Estimations</button><button id="exact"
+          aria-pressed="false">Surfaces exactes</button><select id="sort" aria-label="Trier le classement">
+          <option value="area">Surface décroissante</option>
+          <option value="recent">Plus récents</option>
+        </select></div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Seed</th>
+              <th>Surface · blocs²</th>
+              <th>X / Z</th>
+              <th>Vérification</th>
+              <th>Bord</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="empty">Aucun désert enregistré.</div>
+    </section>
+    <section class="panel details" id="detail" hidden>
+      <div class="panelhead">
+        <div>
+          <div class="overline">MESURE SÉLECTIONNÉE</div>
+          <h2 id="recordtitle">Détail du désert</h2>
+        </div><button id="copy">Copier la seed</button>
+      </div>
+      <dl id="facts"></dl>
+      <div class="detailactions"><button id="verify" class="primary">Vérifier et exporter le monde</button><button
+          id="cancel" hidden>Annuler la vérification</button><button id="tp">Copier /tp</button><a class="button"
+          id="json">JSON ↓</a><a class="button" id="world" hidden>Monde .zip ↓</a><a class="button" id="log"
+          hidden>Journal vanilla</a><button id="delete">Supprimer</button></div>
+    </section>
+    <section class="system"><b>Moteur local</b><span id="compute">CPU · OpenMP</span><span id="memory">—</span><span
+        id="time">—</span><span id="progress"></span></section>
+    <div id="message" role="status"></div>
+  </main>
+  <dialog id="dialog">
+    <form id="form">
+      <div class="dialoghead">
+        <h2>Recherche</h2><button type="button" id="close" aria-label="Fermer">×</button>
+      </div>
+      <div class="formgrid" id="fields"></div>
+      <p class="hint">Une limite de 0 lance une recherche continue. La graine manuelle s’exécute une fois.</p>
+      <div class="dialogfoot"><button type="button" id="demo">Essai borné · seed 42</button><button class="primary"
+          type="submit">Démarrer</button></div>
+    </form>
+  </dialog>
+  <dialog id="consent">
+    <form id="consentform">
+      <h2>Vérification vanilla</h2>
+      <p>Le serveur officiel génère les chunks autour du point sélectionné, teste chaque colonne de la zone et exporte
+        le monde jouable.</p><label class="check"><input type="checkbox" required> J’accepte le <a
+          href="https://www.minecraft.net/fr-fr/eula" target="_blank" rel="noreferrer">CLUF de Minecraft</a> et le
+        lancement local.</label>
+      <div class="dialogfoot"><button type="button" id="noconsent">Fermer</button><button class="primary">Lancer le
+          test</button></div>
+    </form>
+  </dialog>
+</body>
+
+</html>

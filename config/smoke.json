@@ -1,0 +1,16 @@
+{
+  "seed": "42",
+  "mode": "manual",
+  "radius": 6000,
+  "strides": [
+    128,
+    32,
+    8
+  ],
+  "tile": 32,
+  "threads": 4,
+  "candidates": 4,
+  "fine_tiles": 64,
+  "gpu": true,
+  "verify_side": 17
+}

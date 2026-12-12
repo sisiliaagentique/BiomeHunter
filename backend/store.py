@@ -27,6 +27,9 @@ def connect(path):
     c = sqlite3.connect(path, timeout=10)
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys=ON")
+    # In WAL mode, NORMAL skips the fsync on every commit but keeps the database consistent.
+    # A power cut can only lose the last few tiles, which a resumed search samples again.
+    c.execute("PRAGMA synchronous=NORMAL")
     return c
 
 

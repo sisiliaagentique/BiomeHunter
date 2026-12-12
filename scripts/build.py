@@ -12,7 +12,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = json.loads((ROOT / "engine/upstream.json").read_text())
-LIB = {"Windows": "hunter_v2.dll", "Darwin": "libhunter_v2.dylib", "Linux": "libhunter_v2.so"}
+LIB = {"Windows": "hunter_v3.dll", "Darwin": "libhunter_v3.dylib", "Linux": "libhunter_v3.so"}
 
 
 def build(source=None):
@@ -37,7 +37,9 @@ def build(source=None):
     out = ROOT / "build"
     out.mkdir(exist_ok=True)
     lib = out / LIB[platform.system()]
-    cmd = [cc, "-std=c11", "-O3", "-fwrapv", "-ffp-contract=off", "-fopenmp", "-shared", "-I", str(base)]
+    # -march=native tunes the DLL for this CPU; -ffp-contract=off keeps the results bit-identical.
+    native = [] if os.environ.get("BIOMEHUNTER_PORTABLE") else ["-march=native"]
+    cmd = [cc, "-std=c11", "-O3", *native, "-fwrapv", "-ffp-contract=off", "-fopenmp", "-shared", "-I", str(base)]
     if os.name != "nt":
         cmd.append("-fPIC")
     units = ["biomes", "biomenoise", "finders", "generator", "layers", "noise", "util", "quadbase"]
@@ -48,8 +50,10 @@ def build(source=None):
             path = Path(subprocess.check_output([cc, "-print-file-name=" + name], text=True).strip())
             if not path.is_file():
                 path = Path(shutil.which(cc)).parent / name
-            if path.is_file():
-                shutil.copyfile(path, out / name)
+            target = out / name
+            # A running server keeps these DLLs locked; skip identical copies.
+            if path.is_file() and not (target.is_file() and target.read_bytes() == path.read_bytes()):
+                shutil.copyfile(path, target)
     print(lib)
 
 

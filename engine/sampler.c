@@ -42,7 +42,8 @@ API int hunter_tile(const Generator *g, int x0, int z0, int w, int h, int step,
                     int sx, int sz, int radius, int surface, int workers,
                     int target, int sample_y, uint8_t *mask) {
     int errors = 0;
-    #pragma omp parallel for schedule(static) num_threads(workers) reduction(+:errors)
+    /* Rows outside the circle or over flat terrain cost far less: hand them out one at a time. */
+    #pragma omp parallel for schedule(dynamic, 1) num_threads(workers) reduction(+:errors)
     for (int j = 0; j < h; ++j) {
         for (int i = 0; i < w; ++i) {
             int x = x0 + i * step, z = z0 + j * step;

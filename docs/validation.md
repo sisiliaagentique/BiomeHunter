@@ -10,10 +10,12 @@ Deux recherches indépendantes sur la seed 42 ont ensuite couvert la grille gros
 
 | Pas successifs | Points interrogés | Durée de bout en bout | Débit global | RAM processus à la fin |
 |---|---:|---:|---:|---:|
-| 256 → 32 → 8 | 610 467 | 2,78 s | 219 717 / s | 51,4 Mio |
-| 128 → 32 → 8 | 2 048 567 | 8,09 s | 253 099 / s | 52,7 Mio |
+| 256 → 32 → 8 | 610 467 | 1,25 s | 489 146 / s | 52,6 Mio |
+| 128 → 32 → 8 | 2 048 567 | 3,34 s | 613 542 / s | 53,7 Mio |
 
-Pour le compactage de 1 024 points, les médianes de 31 exécutions ont donné 2,2 µs sur CPU et respectivement 42,4 et 53,6 µs sur GPU, transferts inclus. Le pilote a exécuté le noyau PTX de compactage, sa sortie concordait avec la référence et les deux recherches ont retenu le CPU. Les chiffres dépendent du pilote, des tâches en arrière-plan et du nombre de points dans les tuiles. Ce benchmark mesure la RAM résidente après le calcul. Les valeurs brutes incluent aussi le temps CPU et le travail des tuiles par passe. [Résultats JSON](benchmark.json)
+Mesures refaites le 12 décembre 2026 avec le moteur v3. Le 10 décembre, le moteur v2 mettait 2,78 s et 8,09 s. Le gain vient de SQLite en mode `synchronous=NORMAL`, de la répartition dynamique des lignes entre threads et de la compilation `-march=native`. Les masques produits sont identiques au bit près.
+
+Pour le compactage de 1 024 points, les médianes de 31 exécutions ont donné 2,2 µs sur CPU et respectivement 28,6 et 28,4 µs sur GPU, transferts inclus. Le pilote a exécuté le noyau PTX de compactage, sa sortie concordait avec la référence et les deux recherches ont retenu le CPU. Les chiffres dépendent du pilote, des tâches en arrière-plan et du nombre de points dans les tuiles. Ce benchmark mesure la RAM résidente après le calcul. Les valeurs brutes incluent aussi le temps CPU et le travail des tuiles par passe. [Résultats JSON](benchmark.json)
 
 ## Monde réel
 

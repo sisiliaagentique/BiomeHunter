@@ -185,7 +185,7 @@ const fields = () => [
   ["verify_side", tr("Côté du test vanilla", "Vanilla test width"), "number"],
   ["disk_mb", tr("Disque du serveur (Mio)", "Server disk space (MiB)"), "number"],
   ["retain", tr("Scans à conserver", "Scans to keep"), "number"],
-  ["gpu", tr("Tester CUDA", "Test CUDA"), "checkbox"]
+  ["gpu", tr("Calcul sur GPU", "GPU compute"), "checkbox"]
 ];
 
 function form(c) {

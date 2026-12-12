@@ -11,13 +11,13 @@
         8
       ],
       "threads": 4,
-      "elapsed_s": 1.0409,
-      "tile_work_s": 0.7806,
-      "cpu_tile_s": 2.7344,
+      "elapsed_s": 0.4048,
+      "tile_work_s": 0.0683,
+      "cpu_tile_s": 0.0625,
       "queries": 610467,
-      "end_to_end_per_s": 586453,
-      "rss_after_bytes": 54947840,
-      "mask_benchmark": "Pack CPU 2.3 µs / CUDA 55.2 µs · CPU",
+      "end_to_end_per_s": 1507887,
+      "rss_after_bytes": 157618176,
+      "mask_benchmark": "GPU · NVIDIA GeForce RTX 4060",
       "stages": [
         {
           "stage": 0,
@@ -45,13 +45,13 @@
         8
       ],
       "threads": 4,
-      "elapsed_s": 2.7102,
-      "tile_work_s": 2.3237,
-      "cpu_tile_s": 8.0938,
+      "elapsed_s": 0.3831,
+      "tile_work_s": 0.1967,
+      "cpu_tile_s": 0.1719,
       "queries": 2048567,
-      "end_to_end_per_s": 755885,
-      "rss_after_bytes": 56328192,
-      "mask_benchmark": "Pack CPU 2.3 µs / CUDA 49.7 µs · CPU",
+      "end_to_end_per_s": 5347775,
+      "rss_after_bytes": 157470720,
+      "mask_benchmark": "GPU · NVIDIA GeForce RTX 4060",
       "stages": [
         {
           "stage": 0,

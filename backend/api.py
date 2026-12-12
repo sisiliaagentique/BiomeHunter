@@ -23,6 +23,7 @@ from .packing import Codec
 from .search import Search
 from .store import connect, one, records
 from verifier.verify import verify
+from scripts.build import HOME
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -99,7 +100,7 @@ class App:
                     c = json.loads(row["config"])
                     dest = self.directory/str(rid)
                     result = verify(int(row["seed"]), json.loads(row["geometry"])["point"], c["radius"], c["verify_side"],
-                                    dest, ROOT/".cache/mojang", True, self.cancel, c["disk_mb"],
+                                    dest, HOME/".cache/mojang", True, self.cancel, c["disk_mb"],
                                     biome=c["biome"], y=c["y"])
                     summary = {k: v for k, v in result.items() if k != "samples"}
                     with closing(connect(self.search.path)) as db, db:

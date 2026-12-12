@@ -12,3 +12,5 @@ __pycache__/
 *.dylib
 *.log
 .env
+/dist/
+/BiomeHunter.exe

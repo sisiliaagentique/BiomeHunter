@@ -10,7 +10,7 @@ DEFAULT = dict(biome=DEFAULT_BIOME, y=None, mode="random", seed="42", index="0",
                tile=32, threads=THREADS,
                # Two seeds at once keep every logical core busy between tiles (+15 % measured on 6 cores).
                parallel=max(1, min(2, (os.cpu_count() or 1)//THREADS)), candidates=4, fine_tiles=96,
-               ram_mb=512, vram_mb=256, gpu=False, verify_side=17, disk_mb=1024, retain=100)
+               ram_mb=512, vram_mb=256, gpu=True, verify_side=17, disk_mb=1024, retain=100)
 
 
 def integer_string(value, lo, hi):

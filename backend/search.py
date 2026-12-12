@@ -7,7 +7,7 @@ import time
 import zlib
 from .config import DEFAULT, config, seed_at, mix
 from .geometry import components
-from .native import Sampler
+from .native import Sampler, gpu_status
 from .store import connect, initialize, one
 
 
@@ -213,8 +213,13 @@ class Search:
             scan = one(db, "SELECT * FROM scans WHERE run=? AND idx=?", rid, str(idx))
             sid = scan["id"]
             from .packing import Codec
-            with Codec(c["gpu"], c["tile"]**2, c["vram_mb"]) as codec:
-                self.gpu_info = codec.description
+            # The masks are packed on the CPU: 2 µs per tile, below any GPU transfer.
+            with Codec(False, c["tile"]**2, c["vram_mb"]) as codec:
+                gpu = c["gpu"] and sampler.dimension == "minecraft:overworld" and gpu_status()[0]
+                self.gpu_info = "GPU · " + gpu_status()[1] if gpu else (
+                    "CPU · " + gpu_status()[1] if c["gpu"] and sampler.dimension == "minecraft:overworld" else "CPU · OpenMP")
+                # Tiles per engine call and per commit: the GPU needs large batches.
+                batch = 256 if gpu else 8
                 for stage in range(scan["stage"], len(c["strides"])):
                     if not self.running(db, rid):
                         return
@@ -227,24 +232,26 @@ class Search:
                     done = {(r[0], r[1]) for r in db.execute(
                         "SELECT tx,tz FROM tiles WHERE scan=? AND stage=?", (sid, stage))}
                     masks = {}  # tiles sampled now; earlier ones (before a resume) are read back below
-                    for tx, tz in targets:
+                    todo = [t for t in targets if t not in done]
+                    for k in range(0, len(todo), batch):
                         if not self.running(db, rid):
                             return
-                        if (tx, tz) in done:
-                            continue
+                        part = todo[k:k+batch]
                         start = time.perf_counter()
                         cpu = time.process_time()
-                        mask = sampler.tile(tx*tile*step, tz*tile*step, tile, tile,
-                                            step, c["radius"], stage > 0, c["threads"])
-                        queries = len(mask)-mask.count(0)
-                        blob = zlib.compress(codec.pack(mask), 1)
+                        sampled = sampler.tiles([(tx*tile*step, tz*tile*step) for tx, tz in part], tile, tile,
+                                                step, c["radius"], stage > 0, c["threads"], gpu)
+                        rows, total = [], 0
+                        for (tx, tz), mask in zip(part, sampled):
+                            queries = len(mask)-mask.count(0)
+                            total += queries
+                            rows.append((sid, stage, tx, tz, zlib.compress(codec.pack(mask), 1), queries))
+                            masks[tx, tz] = mask
                         with db:
-                            db.execute("INSERT INTO tiles VALUES (?,?,?,?,?,?)",
-                                       (sid, stage, tx, tz, blob, queries))
+                            db.executemany("INSERT INTO tiles VALUES (?,?,?,?,?,?)", rows)
                             db.execute("UPDATE runs SET queries=queries+?,wall=wall+?,cpu=cpu+? WHERE id=?",
-                                       (queries, time.perf_counter()-start, time.process_time()-cpu, rid))
-                        done.add((tx, tz))
-                        masks[tx, tz] = mask
+                                       (total, time.perf_counter()-start, time.process_time()-cpu, rid))
+                        done.update(part)
                         self.progress[threading.get_ident()] = dict(seed=str(seed), stage=stage, stride=step,
                                                                     tiles=len(done), total=len(targets))
                     if not self.running(db, rid):

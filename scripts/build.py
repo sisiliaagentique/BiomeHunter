@@ -11,11 +11,14 @@ import sys
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+# Writable files (database, worlds, downloads) sit next to BiomeHunter.exe when packaged;
+# ROOT is then the read-only folder the executable unpacks.
+HOME = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else ROOT
 PIN = json.loads((ROOT / "engine/upstream.json").read_text())
-LIB = {"Windows": "hunter_v4.dll", "Darwin": "libhunter_v4.dylib", "Linux": "libhunter_v4.so"}
+LIB = {"Windows": "hunter_v5.dll", "Darwin": "libhunter_v5.dylib", "Linux": "libhunter_v5.so"}
 
 
-def build(source=None):
+def build(source=None, out=None):
     cc = os.environ.get("CC", "gcc")
     if not shutil.which(cc):
         raise SystemExit("Install GCC with OpenMP (Windows: MSYS2 UCRT64 GCC) and add its bin directory to PATH.")
@@ -34,8 +37,8 @@ def build(source=None):
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(raw)
-    out = ROOT / "build"
-    out.mkdir(exist_ok=True)
+    out = Path(out or ROOT / "build")
+    out.mkdir(parents=True, exist_ok=True)
     lib = out / LIB[platform.system()]
     # -march=native tunes the DLL for this CPU; -ffp-contract=off keeps the results bit-identical.
     native = [] if os.environ.get("BIOMEHUNTER_PORTABLE") else ["-march=native"]

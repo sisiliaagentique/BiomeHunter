@@ -3,14 +3,34 @@ import argparse
 from contextlib import closing
 import json
 from pathlib import Path
+import socket
+import sys
+import threading
+import webbrowser
 from backend.api import App, serve
 from backend.biomes import BIOMES
 from backend.store import connect, one, records
+from scripts.build import HOME
+
+
+def launch(db, port=8765):
+    """Double-click start of BiomeHunter.exe: serve and open the dashboard."""
+    url = f"http://127.0.0.1:{port}"
+    with socket.socket() as probe:
+        busy = probe.connect_ex(("127.0.0.1", port)) == 0
+    if busy:  # already running: just show it
+        print("BiomeHunter tourne déjà : ouverture de", url)
+        webbrowser.open(url)
+        return
+    print("BiomeHunter · données dans", db.parent)
+    print("Fermer cette fenêtre arrête BiomeHunter.")
+    threading.Timer(1.5, webbrowser.open, (url,)).start()
+    serve(db, port)
 
 
 def main():
     p = argparse.ArgumentParser(description="BiomeHunter · Minecraft Java 1.21.1")
-    p.add_argument("--db", type=Path, default=Path(__file__).resolve().parent/"data/hunter.sqlite")
+    p.add_argument("--db", type=Path, default=HOME/"data/hunter.sqlite")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8765)
@@ -22,6 +42,8 @@ def main():
     s = sub.add_parser("verify")
     s.add_argument("id", type=int)
     s.add_argument("--accept-eula", action="store_true")
+    if getattr(sys, "frozen", False) and len(sys.argv) == 1:
+        return launch(HOME/"data/hunter.sqlite")
     args = p.parse_args()
     if args.cmd == "biomes":
         for key, info in BIOMES.items():

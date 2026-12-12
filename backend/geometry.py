@@ -3,6 +3,8 @@ import re
 from collections import defaultdict
 from heapq import heappush, heappushpop
 
+RUN = re.compile(b"\x02+")
+
 
 def components(tiles, size, step, spawn, radius, limit=8):
     bands = defaultdict(list)
@@ -48,8 +50,10 @@ def components(tiles, size, step, spawn, radius, limit=8):
             runs = []
             for tx in xs:
                 buf = tiles[tx, band]
-                for match in re.finditer(b"\x02+", buf[row*size:(row+1)*size]):
-                    a, b = tx*size+match.start(), tx*size+match.end()-1
+                # Positions are relative to the whole tile: shift them back to the row.
+                base = tx*size - row*size
+                for match in RUN.finditer(buf, row*size, (row+1)*size):
+                    a, b = base+match.start(), base+match.end()-1
                     if runs and a == runs[-1][1]+1:
                         runs[-1] = (runs[-1][0], b)
                     else:

@@ -155,18 +155,18 @@ class Persistence(unittest.TestCase):
         s.control("start", c)
         db = connect(self.path)
         try:
-            original = Sampler.tile
+            original = Sampler.tiles
             ctr = []
 
-            def suspend(obj, *args):
-                ctr.append(1)
-                result = original(obj, *args)
+            def suspend(obj, origins, *args):
+                ctr.append(len(origins))
+                result = original(obj, origins, *args)
                 if len(ctr) == 2:
                     s.control("pause")
                 return result
-            with patch.object(Sampler, "tile", suspend):
+            with patch.object(Sampler, "tiles", suspend):
                 s.seed(one(db, "select * from runs"))
-            self.assertEqual(db.execute("select count(*) from tiles").fetchone()[0], 2)
+            self.assertEqual(db.execute("select count(*) from tiles").fetchone()[0], sum(ctr))
             s.control("resume")
             s = Search(self.path)  # simulate an interrupted process detected on reopening
             self.assertEqual(one(db, "select * from runs")["state"], "paused")

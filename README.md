@@ -34,6 +34,15 @@ Dans le dossier du projet, depuis PowerShell :
 
 Ouvrir **http://127.0.0.1:8765** et choisir un biome. Lors d'une mise à jour, `start.cmd` recompile le moteur si la nouvelle DLL manque. La compilation initiale récupère les sources Cubiomes épinglées depuis GitHub et valide leurs identifiants Git. Les entrées du moteur de recherche, les cartes et les classements restent sur la machine.
 
+Pour obtenir un seul fichier à lancer d’un double-clic, construire `BiomeHunter.exe` après `setup.cmd` :
+
+~~~powershell
+python -m pip install pyinstaller
+python -m scripts.package
+~~~
+
+Le fichier `dist\BiomeHunter.exe` (environ 11 Mio) contient Python, le moteur et le tableau de bord. Il fonctionne sans Python ni GCC sur un autre PC Windows 64 bits. Un double-clic démarre le serveur et ouvre le navigateur. Si BiomeHunter tourne déjà, il ouvre simplement la page. La base, les mondes vérifiés et les téléchargements Mojang sont rangés à côté du fichier : copier l’exe dans ce dossier reprend les recherches existantes. La vérification vanilla demande toujours Java 21.
+
 Sous Linux avec GCC/OpenMP, exécuter les deux commandes suivantes. Sous macOS, sélectionner un GCC récent avec OpenMP via la variable d’environnement CC. La validation matérielle publiée a été exécutée sous Windows.
 
 ~~~sh
@@ -88,7 +97,7 @@ Le balayage utilise le spawn estimé dans l'Overworld et sa projection dans le N
 
 - **C / OpenMP** échantillonne des tuiles avec Cubiomes `MC_1_21_1`, Overworld par défaut. En mode surface, la première passe utilise Y=64 et les suivantes estiment la hauteur du terrain. Les coupes utilisent la même altitude à chaque passe. Le zoom 3D détermine le biome au bloc près dans les trois dimensions. L’API conserve les seeds en chaînes décimales.
 - **Raffinement** par anneaux autour de plusieurs candidats, avec un halo du pas précédent et environ 1/8 du budget pour l’exploration reproductible. Les composantes sont recalculées à chaque pas par fusion des segments de lignes adjacentes, y compris entre tuiles. La mémoire de la passe dépend du nombre de points autorisés, indépendamment de la superficie au bloc près.
-- **CUDA facultatif** pour le compactage sans perte de quatre cellules par octet. Le test mesure sur la machine le CPU et le GPU en incluant les transferts. Le CPU reste la configuration initiale. La topographie et les RNG sont toujours calculés sur CPU. Les budgets RAM et VRAM bornent les structures de calcul, et le budget disque contrôle le serveur temporaire. La JVM possède son propre tas de 1 Gio. Les exports finalisés occupent de la place supplémentaire.
+- **Calcul sur GPU via OpenCL**, activé par défaut. Le pilote graphique compile `engine/gpu.cl`, copie exacte du calcul de biome de l’Overworld, sans kit de développement. Un auto-test compare le GPU au CPU au démarrage. S’il manque un GPU double précision ou si un seul point diffère, la recherche reste sur CPU. Le Nether, l’End et le compactage des masques restent sur CPU. Les budgets RAM et VRAM bornent les structures de calcul, et le budget disque contrôle le serveur temporaire. La JVM possède son propre tas de 1 Gio. Les exports finalisés occupent de la place supplémentaire.
 - **Python standard, SQLite WAL, HTTP et SSE**. La base conserve les masques par tuile, les checkpoints, les candidats et les preuves. La rétention garde les meilleurs scans sans preuve selon la limite configurée et conserve les scans vérifiés. La suppression d’une mesure ne touche qu’aux artefacts gérés par BiomeHunter. Les dossiers de sauvegardes personnels de Minecraft ne sont jamais modifiés.
 - **Interface HTML, CSS et JavaScript natif** pour supprimer l’étape de compilation du navigateur. Les cartes sont chargées par tuile visible et indiquent les points observés, le spawn, le cercle et le sous-ensemble vanilla. Export PNG de la vue, JSON de l’enregistrement et CSV des résultats. Utiliser un type texte pour la colonne seed dans un tableur.
 - **Vérificateur indépendant**. Il lit les palettes de section, les heightmaps de 9 bits et les palettes compactées Anvil, puis reconstruit le zoom 3D par seed hachée et compare chaque décision sur le biome choisi à une commande du serveur. Un écart interdit la certification. Le parcours de frontière est limité par la taille explicite du carré. Les très grands composants peuvent rester au stade échantillonné.

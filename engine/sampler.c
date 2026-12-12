@@ -26,7 +26,11 @@ typedef struct {
     int target;
     uint8_t *holds;   /* per tree node: its subtree has a leaf of the target biome */
     int64_t hull[6][2]; /* bounds of all target leaves, per climate parameter */
+    struct GpuSeed *gpu; /* device copy of this seed's noise, made on first GPU use */
 } Hunter;
+
+#include "gpu.c"
+
 
 API int hunter_biome(const char *name) {
     for (int id = 0; id < 256; ++id) {
@@ -159,6 +163,7 @@ API Generator *hunter_open(int64_t seed, int target, int *sx, int *sz) {
 
 API void hunter_close(Generator *g) {
     Hunter *h = (Hunter *)g;
+    gpu_release(h->gpu);
     free(h->holds);
     free(h);
 }
@@ -293,4 +298,28 @@ API int hunter_tile(const Generator *g, int x0, int z0, int w, int h, int step,
         }
     }
     return errors;
+}
+
+/* Sample `count` tiles whose corners are in `origins` (x, z pairs) into consecutive
+ * masks. With `gpu`, Overworld targets go to the GPU when it is ready; anything it
+ * cannot take, or a GPU error, falls back to hunter_tile with the same results. */
+API int hunter_tiles(Generator *g, int count, const int *origins, int w, int h, int step,
+                     int sx, int sz, int radius, int surface, int workers, int target,
+                     int sample_y, int gpu, uint8_t *mask) {
+    Hunter *hunter = (Hunter *)g;
+    int fast = g->dim == DIM_OVERWORLD && target == hunter->target && g->bn.nptype < 0;
+    if (gpu && fast && cl.state == 1 &&
+        gpu_tiles(hunter, count, origins, w, h, step, sx, sz, radius, surface, target, sample_y, mask))
+        return 0;
+    int errors = 0;
+    for (int t = 0; t < count; t++)
+        errors += hunter_tile(g, origins[2*t], origins[2*t+1], w, h, step, sx, sz, radius,
+                              surface, workers, target, sample_y, mask + (size_t)t * w * h);
+    return errors;
+}
+
+/* 1 when the last hunter_tiles calls of this seed ran on the GPU. */
+API int hunter_on_gpu(const Generator *g) {
+    const Hunter *h = (const Hunter *)g;
+    return h->gpu && !h->gpu->failed;
 }

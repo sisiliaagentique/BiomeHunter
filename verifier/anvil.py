@@ -1,4 +1,5 @@
-"""Read the 1.21.1 default Overworld's Anvil chunks and apply vanilla biome zoom."""
+"""Read default 1.21.1 Anvil chunks and apply vanilla biome zoom."""
+from backend.biomes import OVERWORLD, NETHER, END
 import gzip
 import hashlib
 import io
@@ -93,7 +94,7 @@ def unpack(words, index, bits):
 
 
 class World:
-    def __init__(self, path):
+    def __init__(self, path, dimension=OVERWORLD):
         self.path = Path(path)
         level = NBT(gzip.decompress((self.path/"level.dat").read_bytes())).root()["Data"]
         self.version = level["DataVersion"]
@@ -101,9 +102,12 @@ class World:
             raise ValueError("Expected Minecraft 1.21.1 DataVersion 3955")
         settings = level["WorldGenSettings"]
         self.seed = settings["seed"]
-        generator = settings["dimensions"]["minecraft:overworld"]["generator"]
-        if generator["settings"] != "minecraft:overworld" or generator["type"] != "minecraft:noise":
-            raise ValueError("Expected default Overworld")
+        generator = settings["dimensions"][dimension]["generator"]
+        expected = {OVERWORLD: OVERWORLD, NETHER: "minecraft:nether", END: "minecraft:end"}
+        if generator["settings"] != expected[dimension] or generator["type"] != "minecraft:noise":
+            raise ValueError("Expected vanilla generator for " + dimension)
+        self.path /= {OVERWORLD: "", NETHER: "DIM-1", END: "DIM1"}[dimension]
+        self.min_y, self.max_y = (-64, 319) if dimension == OVERWORLD else (0, 255)
         self.spawn = [level["SpawnX"], level["SpawnY"], level["SpawnZ"]]
         self.zoom = int.from_bytes(hashlib.sha256(struct.pack("<q", self.seed)).digest()[:8], "little")
         self.chunks = {}
@@ -133,12 +137,12 @@ class World:
 
     def surface(self, x, z):
         words, _ = self.chunk(x//16, z//16)
-        return -65+unpack(words, (z & 15)*16+(x & 15), 9)
+        return self.min_y - 1 + unpack(words, (z & 15)*16+(x & 15), 9)
 
     def biome(self, x, y, z):
         a, b, c = quart(self.zoom, x, y, z)
         _, sections = self.chunk(a//4, c//4)
-        b = max(-16, min(79, b))
+        b = max(self.min_y // 4, min(self.max_y // 4, b))
         section = sections[b//4]
         palette = section["palette"]
         if len(palette) == 1:

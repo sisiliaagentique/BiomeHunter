@@ -276,7 +276,9 @@ function update(s) {
   $("completed").textContent = fmt(r?.completed || 0);
   $("count").textContent = fmt(s.stats.count);
   $("speed").textContent = r?.wall ? fmt(Math.round(r.queries / r.wall)) : "—";
-  $("partial").textContent = (r?.partial || 0) + (r?.partial > 1 ? tr(" scans partiels", " partial scans") : tr(" scan partiel", " partial scan"));
+  const partial = r?.partial || 0;
+  // French uses the singular for 0 and 1; English only for exactly 1.
+  $("partial").textContent = partial + tr(partial > 1 ? " scans partiels" : " scan partiel", partial === 1 ? " partial scan" : " partial scans");
   $("compute").textContent = [s.gpu, s.telemetry.cpu_percent == null ? "" : tr("CPU processus ", "Process CPU ") + fmt(s.telemetry
     .cpu_percent) + " %", s.telemetry.device_gpu_percent == null ? "" : tr("GPU système ", "System GPU ") + fmt(s.telemetry
     .device_gpu_percent) + " %"].filter(Boolean).join(" · ");

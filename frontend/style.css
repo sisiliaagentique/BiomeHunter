@@ -155,5 +155,6 @@ summary{cursor:pointer;font-size:14px}
 .languages button{font:bold 14px var(--mono);padding:8px 10px;background:#303e4e;color:#d4dfeb}
 .languages button[aria-pressed=true]{background:#427c2c;color:white;box-shadow:inset 2px 2px #87c758,inset -2px -3px #264f19}
 @media(max-width:1020px){.bar{gap:16px}.languages{margin-left:0}nav{gap:10px}}
-@media(max-width:920px){.sidefoot{display:none}.languages{margin-left:auto}}
+@media(max-width:920px) and (min-width:671px){.sidefoot{display:none}}
+@media(max-width:920px){.languages{margin-left:auto}}
 @media(max-width:670px){.bar{gap:4px}.languages button{padding:7px 10px}}

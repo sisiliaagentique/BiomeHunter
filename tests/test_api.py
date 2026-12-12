@@ -57,7 +57,28 @@ class API(unittest.TestCase):
         self.assertEqual(e.exception.code, 400)
 
     def test_reject_invalid_settings_and_origin(self):
-        for body, headers, code in [({"seed": 2**54}, {}, 400), ({}, {"Origin": "http://example.test"}, 403)]:
+        for body, headers, code in [({"seed": 2**54}, {}, 400), ({"biome": "bad-id"}, {}, 400),
+                                    ({}, {"Origin": "http://example.test"}, 403)]:
             with self.assertRaises(urllib.error.HTTPError) as err:
                 self.request("/api/start", body, headers)
             self.assertEqual(code, err.exception.code)
+
+    def test_biome_metadata_and_exports(self):
+        catalog = json.loads(self.request("/api/biomes"))
+        self.assertEqual(len(catalog), 63)
+        self.request("/api/start", {"mode": "manual", "seed": "42", "radius": 6000,
+                                     "biome": "crimson_forest", "strides": [128, 32], "fine_tiles": 8})
+        deadline = time.monotonic() + 15
+        while json.loads(self.request("/api/state"))["run"]["state"] == "running":
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(.05)
+        self.assertEqual(json.loads(self.request("/api/records?biome=desert")), [])
+        row = json.loads(self.request("/api/records?biome=crimson_forest&y=64"))[0]
+        prefix = f"/api/record/{row['id']}"
+        for suffix in ("/map", "/json"):
+            item = json.loads(self.request(prefix + suffix))
+            self.assertEqual(item["biome"], "minecraft:crimson_forest")
+            self.assertEqual(item["dimension"], "minecraft:the_nether")
+            self.assertEqual(item["y"], 64)
+        self.assertIn(b"minecraft:crimson_forest,minecraft:the_nether,64", self.request("/api/records.csv"))
+        self.assertNotIn(b"crimson_forest", self.request("/api/records.csv?biome=desert"))

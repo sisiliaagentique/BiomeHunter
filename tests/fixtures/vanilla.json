@@ -600,5 +600,293 @@
       ]
     ],
     "sample_digest": "3df2de2cb294d0b5a79fd71c3d954bd2919e838bacf152441afca39deb4d8811"
+  },
+  {
+    "seed": "42",
+    "point": [
+      -1216,
+      -2048
+    ],
+    "spawn": [
+      -32,
+      81,
+      0
+    ],
+    "server_sha1": "59353fb40c36d304f2035d51e7d6e6baa98dc05c",
+    "data_version": 3955,
+    "side": 9,
+    "status": "vanilla_sample_verified",
+    "queries": 81,
+    "radius": 6000,
+    "exact_area": null,
+    "biome": "minecraft:crimson_forest",
+    "dimension": "minecraft:the_nether",
+    "y": 64,
+    "center": [
+      -4,
+      0
+    ],
+    "sample_digest": "80d015f97c3d8b06e0703c8c21b25ae3163b24219e39447724f6c55686788239",
+    "samples": [
+      [
+        -1220,
+        64,
+        -2052,
+        "minecraft:crimson_forest"
+      ],
+      [
+        -1216,
+        64,
+        -2048,
+        "minecraft:crimson_forest"
+      ],
+      [
+        -1212,
+        64,
+        -2044,
+        "minecraft:crimson_forest"
+      ]
+    ],
+    "mask": "222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+    "seed": "42",
+    "point": [
+      -1624,
+      -2060
+    ],
+    "spawn": [
+      -32,
+      81,
+      0
+    ],
+    "server_sha1": "59353fb40c36d304f2035d51e7d6e6baa98dc05c",
+    "data_version": 3955,
+    "side": 9,
+    "status": "vanilla_sample_verified",
+    "queries": 81,
+    "radius": 6000,
+    "exact_area": null,
+    "biome": "minecraft:end_highlands",
+    "dimension": "minecraft:the_end",
+    "y": 64,
+    "center": [
+      100,
+      0
+    ],
+    "sample_digest": "0ed558c200b77618248bb361aeb306d792b97df2287e6baa7cd47d6160735ef0",
+    "samples": [
+      [
+        -1628,
+        64,
+        -2064,
+        "minecraft:end_highlands"
+      ],
+      [
+        -1624,
+        64,
+        -2060,
+        "minecraft:end_highlands"
+      ],
+      [
+        -1620,
+        64,
+        -2056,
+        "minecraft:end_highlands"
+      ]
+    ],
+    "mask": "222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+    "seed": "42",
+    "point": [
+      -1632,
+      -2048
+    ],
+    "spawn": [
+      -32,
+      81,
+      0
+    ],
+    "server_sha1": "59353fb40c36d304f2035d51e7d6e6baa98dc05c",
+    "data_version": 3955,
+    "side": 9,
+    "status": "vanilla_sample_rejected",
+    "queries": 81,
+    "radius": 6000,
+    "exact_area": null,
+    "biome": "minecraft:end_highlands",
+    "dimension": "minecraft:the_end",
+    "y": 64,
+    "center": [
+      100,
+      0
+    ],
+    "sample_digest": "a7ed76a47718894a38d947656707aefccb286d22a7d80769005d5bd3dedaddf4",
+    "samples": [
+      [
+        -1636,
+        64,
+        -2052,
+        "minecraft:end_midlands"
+      ],
+      [
+        -1632,
+        64,
+        -2048,
+        "minecraft:end_midlands"
+      ],
+      [
+        -1628,
+        64,
+        -2044,
+        "minecraft:end_highlands"
+      ]
+    ],
+    "mask": "111122222111112222111111222111111222111112222111222222111222222111222222111222222"
+  },
+  {
+    "seed": "42",
+    "point": [
+      64,
+      -2048
+    ],
+    "spawn": [
+      -32,
+      81,
+      0
+    ],
+    "server_sha1": "59353fb40c36d304f2035d51e7d6e6baa98dc05c",
+    "data_version": 3955,
+    "side": 9,
+    "status": "vanilla_sample_verified",
+    "queries": 81,
+    "radius": 6000,
+    "exact_area": null,
+    "biome": "minecraft:forest",
+    "dimension": "minecraft:overworld",
+    "y": null,
+    "center": [
+      -32,
+      0
+    ],
+    "sample_digest": "a5360bc65d20a31314b01b949dc0e44b4c4cca878f0979ee590375dd2ed52305",
+    "samples": [
+      [
+        60,
+        62,
+        -2052,
+        "minecraft:forest"
+      ],
+      [
+        64,
+        64,
+        -2048,
+        "minecraft:forest"
+      ],
+      [
+        68,
+        74,
+        -2044,
+        "minecraft:forest"
+      ]
+    ],
+    "mask": "222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+    "seed": "42",
+    "point": [
+      1120,
+      -2048
+    ],
+    "spawn": [
+      -32,
+      81,
+      0
+    ],
+    "server_sha1": "59353fb40c36d304f2035d51e7d6e6baa98dc05c",
+    "data_version": 3955,
+    "side": 9,
+    "status": "vanilla_sample_verified",
+    "queries": 81,
+    "radius": 6000,
+    "exact_area": null,
+    "biome": "minecraft:lush_caves",
+    "dimension": "minecraft:overworld",
+    "y": 0,
+    "center": [
+      -32,
+      0
+    ],
+    "sample_digest": "081fd309543ccda906eb23e76fa86ca46bdf66b466bdf873ad1c5f8c81188204",
+    "samples": [
+      [
+        1116,
+        0,
+        -2052,
+        "minecraft:lush_caves"
+      ],
+      [
+        1120,
+        0,
+        -2048,
+        "minecraft:lush_caves"
+      ],
+      [
+        1124,
+        0,
+        -2044,
+        "minecraft:lush_caves"
+      ]
+    ],
+    "mask": "222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+    "seed": "42",
+    "point": [
+      3532,
+      2592
+    ],
+    "spawn": [
+      -32,
+      81,
+      0
+    ],
+    "server_sha1": "59353fb40c36d304f2035d51e7d6e6baa98dc05c",
+    "data_version": 3955,
+    "side": 9,
+    "status": "vanilla_sample_verified",
+    "queries": 81,
+    "radius": 6000,
+    "exact_area": null,
+    "biome": "minecraft:river",
+    "dimension": "minecraft:overworld",
+    "y": null,
+    "center": [
+      -32,
+      0
+    ],
+    "sample_digest": "8711539ff31cc923b51b7c52d465b81c9dfee95b48c547923a2c40385038f3bd",
+    "samples": [
+      [
+        3528,
+        62,
+        2588,
+        "minecraft:river"
+      ],
+      [
+        3532,
+        62,
+        2592,
+        "minecraft:river"
+      ],
+      [
+        3536,
+        62,
+        2596,
+        "minecraft:river"
+      ]
+    ],
+    "mask": "222222222222222222222222222122222222111122222111222222111222222111222222111222222"
   }
 ]

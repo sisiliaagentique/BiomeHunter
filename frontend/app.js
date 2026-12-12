@@ -18,6 +18,75 @@ let state, rows = [],
   selected, exact = false,
   revision = "",
   toastTimer;
+let catalog, displayedRun, requestNumber = 0;
+
+function description(c) {
+  const info = catalog[c.biome];
+  return info.label + " · " + info.group + " · " + (c.y == null ? "surface" : "Y=" + c.y);
+}
+
+function targetKey(c) {
+  return new URLSearchParams({biome: c.biome, y: c.y ?? "surface"}).toString();
+}
+
+function normalizeText(text) {
+  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("_", " ");
+}
+
+function setAltitude(level) {
+  const info = catalog[$("biome").value];
+  const y = $("altitude");
+  y.disabled = !info;
+  if (!info) {
+    $("targetHint").textContent = "Aucun biome trouvé";
+    return;
+  }
+  y.min = info.min_y;
+  y.max = info.max_y;
+  y.required = info.y != null;
+  y.value = level ?? info.y ?? "";
+  $("targetHint").textContent = info.group + " · " + (y.required ?
+    "Coupe horizontale de " + y.min + " à " + y.max : "Laisse Y vide pour suivre la surface.");
+}
+
+function populateBiomes(preferred, level) {
+  const filter = normalizeText($("biomeSearch").value.trim());
+  const picker = $("biome");
+  const groups = new Map();
+  picker.replaceChildren();
+  const entries = Object.entries(catalog).sort((a,b) => a[1].label.localeCompare(b[1].label, "fr"));
+  for (const [id, info] of entries) {
+    if (!normalizeText(info.label + " " + id + " " + info.group).includes(filter)) continue;
+    if (!groups.has(info.group)) {
+      const group = document.createElement("optgroup");
+      group.label = info.group;
+      groups.set(info.group, group);
+    }
+    const option = new Option(info.label + " · " + id.slice(10), id);
+    groups.get(info.group).append(option);
+  }
+  for (const name of ["Overworld", "Grottes", "Nether", "End"]) {
+    if (groups.has(name)) picker.append(groups.get(name));
+  }
+  if (Array.from(picker.options).some(o => o.value === preferred)) picker.value = preferred;
+  setAltitude(picker.value === preferred ? level : null);
+}
+
+$("biomeSearch").oninput = () => populateBiomes($("biome").value, $("altitude").value);
+$("biome").onchange = () => setAltitude(null);
+
+function rankingOptions(s, current) {
+  const picker = $("rankingTarget");
+  const before = picker.value;
+  const choices = new Map([[targetKey(current), current]]);
+  for (const t of s.targets) choices.set(targetKey(t), t);
+  picker.replaceChildren();
+  for (const [key, c] of choices) picker.add(new Option(description(c), key));
+  if (displayedRun === s.run?.id && choices.has(before)) picker.value = before;
+  displayedRun = s.run?.id;
+}
+
+$("rankingTarget").onchange = () => loadRows().catch(e => message(e.message));
 
 function message(s) {
   $("message").textContent = s;
@@ -70,6 +139,9 @@ const fields = [
 ];
 
 function form(c) {
+  $("formError").textContent = "";
+  $("biomeSearch").value = "";
+  populateBiomes(c.biome, c.y);
   $("fields").replaceChildren();
   for (const [key, title, type] of fields) {
     const l = document.createElement("label");
@@ -105,6 +177,8 @@ $("settings").onclick = $("start").onclick = settings;
 $("close").onclick = () => $("dialog").close();
 $("demo").onclick = () => form({
   ...state.defaults,
+  biome: $("biome").value || state.defaults.biome,
+  y: $("altitude").value === "" ? null : $("altitude").valueAsNumber,
   mode: "manual",
   seed: "42",
   radius: 6000,
@@ -115,13 +189,18 @@ $("demo").onclick = () => form({
 });
 $("form").onsubmit = guard(async e => {
   e.preventDefault();
-  const c = {};
+  const c = {biome: $("biome").value, y: $("altitude").value === "" ? null : $("altitude").valueAsNumber};
   for (const [k, , type] of fields) {
     const i = $("form").elements[k];
     c[k] = type === "number" ? Number(i.value) : type === "checkbox" ? i.checked : k === "strides" ? i.value
       .split(",").map(Number) : i.value;
   }
-  await post("start", c);
+  try {
+    await post("start", c);
+  } catch (error) {
+    $("formError").textContent = error.message;
+    return;
+  }
   $("dialog").close();
   await refresh();
 });
@@ -135,6 +214,9 @@ function update(s) {
   const r = s.run,
     key = r?.state || "idle";
   $("state").textContent = names[key] || key;
+  const current = r?.config || s.defaults;
+  $("current").textContent = (r ? "Recherche · " : "Biome par défaut · ") + description(current);
+  $("bestLabel").textContent = "blocs² · " + catalog[current.biome].label;
   $("best").textContent = fmt(s.stats.best);
   $("completed").textContent = fmt(r?.completed || 0);
   $("count").textContent = fmt(s.stats.count);
@@ -158,6 +240,7 @@ function update(s) {
   const rev = [r?.id, r?.completed, s.stats.count, s.job.state, s.job.record].join("/");
   if (rev !== revision) {
     revision = rev;
+    rankingOptions(s, current);
     loadRows().catch(e => message(e.message));
     if (s.job.error) message(s.job.error);
   }
@@ -167,10 +250,18 @@ async function refresh() {
   update(await get("/api/state"));
 }
 async function loadRows() {
-  const list = await get("/api/records");
+  const serial = ++requestNumber;
+  const key = $("rankingTarget").value;
+  $("csv").href = "/api/records.csv?" + key;
+  const list = await get("/api/records?" + key);
+  if (serial !== requestNumber) return;
   rows = list;
-  renderRows();
-  const choice = list.find(r => r.id === selected?.id) || list[0];
+  await syncSelection();
+}
+
+async function syncSelection() {
+  const visible = renderRows();
+  const choice = visible.find(r => r.id === selected?.id) || visible[0];
   if (choice) {
     if (choice.id !== selected?.id || choice.status !== selected?.status) await select(choice);
   } else {
@@ -178,6 +269,8 @@ async function loadRows() {
     map = null;
     $("detail").hidden = true;
     $("mapbadge").textContent = "Aucune carte sélectionnée";
+    $("legendBiome").textContent = "Biome ciblé";
+    $("stride").textContent = "—";
     draw();
   }
 }
@@ -207,7 +300,8 @@ function renderRows() {
     body.append(tr);
   }
   $("empty").hidden = !!list.length;
-  $("empty").textContent = exact ? "Aucune surface entièrement vérifiée." : "Aucun désert enregistré.";
+  $("empty").textContent = exact ? "Aucune surface entièrement vérifiée." : "Aucune zone enregistrée pour ce biome.";
+  return list;
 }
 for (const [key, value] of [
     ["est", false],
@@ -216,7 +310,7 @@ for (const [key, value] of [
   exact = value;
   $("est").setAttribute("aria-pressed", !exact);
   $("exact").setAttribute("aria-pressed", exact);
-  renderRows();
+  syncSelection().catch(e => message(e.message));
 };
 $("sort").onchange = renderRows;
 async function select(r) {
@@ -225,15 +319,19 @@ async function select(r) {
   $("detail").hidden = false;
   const g = r.geometry,
     e = r.evidence;
-  $("recordtitle").textContent = "Seed " + r.seed;
+  $("recordtitle").textContent = catalog[r.config.biome].label + " · Seed " + r.seed;
+  $("legendBiome").textContent = catalog[r.config.biome].label;
+  $("tp").disabled = true;
   const data = [
+    ["Biome", r.config.biome],
+    ["Mesure", description(r.config)],
     ["Estimation", fmt(r.area) + " blocs² · " + fmt(r.area / 1e6) + " km²"],
     ["Statut", statusNames[r.status]],
     ["Point représentatif", g.point.join(" / ")],
     ["Emprise des points", g.bbox.join(" / ")],
-    ["Spawn estimé X / Z", [r.sx, r.sz].join(" / ")],
-    ["Spawn vanilla X / Y / Z", e?.spawn?.join(" / ") || "À vérifier"],
-    ["Résolution", g.stride + " blocs · " + fmt(g.cells) + " échantillons désert"],
+    ["Centre du balayage X / Z", [r.sx, r.sz].join(" / ")],
+    ["Spawn Overworld X / Y / Z", e?.spawn?.join(" / ") || "À vérifier"],
+    ["Résolution", g.stride + " blocs · " + fmt(g.cells) + " points du biome"],
     ["Surface exacte", r.exact_area == null ? "Indéterminée" : fmt(r.exact_area) + " blocs²"],
     ["Limite de zone", g.clipped ? "Cercle atteint" : g.partial ? "Raffinement ouvert" :
     "Contour observé à ce pas"],
@@ -274,18 +372,20 @@ async function select(r) {
     samples: []
   };
   fit(false);
+  $("tp").disabled = false;
   $("mapbadge").textContent = "Seed " + r.seed;
   $("stride").textContent = "1 point / " + m.stride + " blocs";
   if (e) {
     const proof = await get("/api/record/" + r.id + "/evidence");
     if (map?.id === r.id) {
       map.samples = proof.samples;
-      map.realSpawn = [proof.spawn[0], proof.spawn[2]];
+      map.realSpawn = proof.center || [proof.spawn[0], proof.spawn[2]];
       draw();
     }
   }
 }
 $("verify").onclick = () => {
+  $("verifyTarget").textContent = description(selected.config) + " · Seed " + selected.seed;
   $("consentform").reset();
   $("consent").showModal();
 };
@@ -305,9 +405,9 @@ $("copy").onclick = guard(async () => {
   message("Seed copiée");
 });
 $("tp").onclick = guard(async () => {
-  const p = selected.geometry.point;
-  await navigator.clipboard.writeText(selected.evidence?.tp || ("/tp @s " + p[0] + " ~ " + p[1]));
-  message(selected.evidence ? "Commande copiée" : "Commande copiée · altitude à confirmer en jeu");
+  await navigator.clipboard.writeText(selected.evidence?.tp || map.tp);
+  if (selected.config.y != null) message("Commande copiée · passe en mode spectateur pour visiter cette coupe.");
+  else message(selected.evidence ? "Commande copiée" : "Commande copiée · altitude à confirmer en jeu");
 });
 $("delete").onclick = guard(async () => {
   if (confirm("Supprimer cette mesure et son export local ?")) {
@@ -436,7 +536,7 @@ function draw() {
     ctx.fillStyle = "#a5b0a2";
     ctx.textAlign = "center";
     ctx.font = "14px Segoe UI";
-    ctx.fillText("La carte apparaîtra au premier désert enregistré.", w / 2, h / 2);
+    ctx.fillText("En attente du premier résultat.", w / 2, h / 2);
     ctx.textAlign = "left";
     return;
   }
@@ -482,9 +582,10 @@ function draw() {
   ctx.fillStyle = "#d9e8d0";
   ctx.fillRect(x(sx) - 3, z(sz) - 3, 6, 6);
   ctx.font = "11px Consolas";
-  ctx.fillText(map.realSpawn ? "Spawn vanilla" : "Spawn estimé", x(sx) + 7, z(sz));
+  const centerLabel = map.dimension === "minecraft:overworld" ? (map.realSpawn ? "Spawn vanilla" : "Spawn estimé") : "Centre de recherche";
+  ctx.fillText(centerLabel, x(sx) + 7, z(sz));
   for (const [px, , pz, biome] of map.samples) {
-    ctx.fillStyle = biome === "minecraft:desert" ? "#9bdbdc" : "#487f85";
+    ctx.fillStyle = biome === map.biome ? "#9bdbdc" : "#487f85";
     const dot = Math.max(1, cam.scale * .7);
     ctx.fillRect(x(px) - dot / 2, z(pz) - dot / 2, dot, dot);
   }
@@ -533,9 +634,9 @@ canvas.onkeydown = e => {
   redraw();
 };
 $("png").onclick = () => {
-  if (!map) return message("Sélectionne un désert.");
+  if (!map) return message("Sélectionne un résultat.");
   const a = document.createElement("a");
-  a.download = "biomehunter-" + map.id + ".png";
+  a.download = "biomehunter-" + map.biome.slice(10) + "-" + map.id + ".png";
   a.href = canvas.toDataURL();
   a.click();
 };
@@ -547,13 +648,17 @@ function nav() {
 }
 onhashchange = nav;
 nav();
-refresh().catch(e => message(e.message));
-const events = new EventSource("/api/events");
-events.onmessage = e => {
-  const s = JSON.parse(e.data);
-  $("link").textContent = "Moteur connecté";
-  update(s);
-};
-events.onerror = () => {
-  $("link").textContent = "Reconnexion…";
-};
+async function connect() {
+  catalog = await get("/api/biomes");
+  await refresh();
+  const events = new EventSource("/api/events");
+  events.onmessage = e => {
+    const s = JSON.parse(e.data);
+    $("link").textContent = "Moteur connecté";
+    update(s);
+  };
+  events.onerror = () => {
+    $("link").textContent = "Reconnexion…";
+  };
+}
+connect().catch(e => message(e.message));

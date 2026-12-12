@@ -50,7 +50,7 @@ def plan(c, stage, spawn, seed, previous):
                 chosen.add(p)
             if len(chosen) >= budget-max(1, budget//8):
                 break
-    # Reserve some fine samples for areas that returned no coarse desert hits.
+    # Reserve some fine samples for areas that returned no coarse hits.
     sx, sz = spawn
     rand = mix(seed+stage)
     for _ in range(budget*8):
@@ -132,7 +132,7 @@ class Search:
             except StopIteration:
                 db.execute("UPDATE runs SET state='finished' WHERE id=?", (rid,))
                 return
-            with Sampler(seed) as sampler:
+            with Sampler(seed, c["biome"], c["y"]) as sampler:
                 sx, sz = sampler.spawn
                 with db:
                     db.execute("INSERT OR IGNORE INTO scans(run,idx,seed,sx,sz) VALUES (?,?,?,?,?)",

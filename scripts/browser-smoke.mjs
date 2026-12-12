@@ -110,8 +110,31 @@ try {
   await until(() => js(
     "document.querySelector('#mapbadge').textContent==='Seed 42' && inFlight===0 && map?.cache.size>0"));
   assert.equal(await js("document.querySelector('#detail').hidden"), false);
+  assert.equal(await js("map.biome"), "minecraft:desert");
+  await js("document.querySelector('#start').click()");
+  assert.equal(await js("document.querySelector('#biome').options.length"), 63);
+  async function filterBiome(text) {
+    await js(`document.querySelector('#biomeSearch').value = ${JSON.stringify(text)};
+      document.querySelector('#biomeSearch').dispatchEvent(new Event('input'))`);
+  }
+  await filterBiome("deep_dark");
+  assert.equal(await js("document.querySelector('#altitude').value"), "-40");
+  await filterBiome("foret carmin");
+  assert.equal(await js("document.querySelector('#biome').value"), "minecraft:crimson_forest");
+  assert.equal(await js("document.querySelector('#altitude').value"), "64");
+  await js("document.querySelector('#demo').click();document.querySelector('#form').requestSubmit()");
+  await until(() => js("map?.biome==='minecraft:crimson_forest' && state.run.state==='finished'"));
+  assert.equal(await js("map.dimension"), "minecraft:the_nether");
+  assert.equal(await js("document.querySelector('#legendBiome').textContent"), "Forêt carmin");
+  assert.equal(await js("document.querySelector('#rankingTarget').options.length"), 2);
+  await js("document.querySelector('#rankingTarget').selectedIndex=1;document.querySelector('#rankingTarget').dispatchEvent(new Event('change'))");
+  await until(() => js("map?.biome==='minecraft:desert' && selected.config.y===null"));
+  assert.equal(await js("document.querySelector('#legendBiome').textContent"), "Désert");
   await js("document.querySelector('#exact').click()");
   assert.equal(await js("document.querySelector('#empty').hidden"), false);
+  assert.equal(await js("map===null && document.querySelector('#detail').hidden"), true);
+  await js("document.querySelector('#est').click()");
+  await until(() => js("map?.biome==='minecraft:desert'"));
   await cmd("Emulation.setDeviceMetricsOverride", {
     width: 375,
     height: 760,
@@ -122,7 +145,7 @@ try {
   assert.equal(await js("document.documentElement.scrollWidth<=376"), true);
   assert.deepEqual(errors, []);
   sock.close();
-  console.log("Passed: live connection, bounded search, leaderboard, tile map, exact tab, mobile layout.");
+  console.log("Passed: biome filter, altitude, two searches, rankings, tile map, exact tab, mobile layout.");
 } finally {
   for (const p of children.reverse()) {
     await stop(p);

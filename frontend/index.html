@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111511">
-  <title>BiomeHunter · Atlas des déserts</title>
+  <title>BiomeHunter · Atlas des biomes</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/app.js"></script>
 </head>
@@ -22,14 +22,14 @@
   <main id="overview">
     <header>
       <div class="overline"><i></i> OBSERVATOIRE DES BIOMES</div>
-      <h1>Atlas des déserts<span>.</span></h1>
-      <p class="subtitle">Recherche de déserts contigus dans l’Overworld vanilla.</p>
+      <h1>Atlas des biomes<span>.</span></h1>
+      <p class="subtitle" id="current">Recherche des plus grandes zones contiguës dans Minecraft Java 1.21.1.</p>
     </header>
     <div class="actions"><span id="state" class="pill">Inactif</span><button class="primary" id="start">Démarrer une
         recherche</button><button id="pause" hidden>Pause</button><button id="resume" hidden>Reprendre</button><button
         id="stop" hidden>Arrêter</button></div>
     <div class="metrics">
-      <article><label>Meilleure estimation</label><strong id="best">—</strong><small>blocs² de désert</small></article>
+      <article><label>Meilleure estimation</label><strong id="best">—</strong><small id="bestLabel">blocs²</small></article>
       <article><label>Seeds terminées</label><strong id="completed">0</strong><small id="partial">0 en cours</small>
       </article>
       <article><label>Débit du moteur</label><strong id="speed">—</strong><small>échantillons / seconde active</small>
@@ -53,7 +53,7 @@
             aria-label="Zoom arrière">−</button></div>
         <div class="mapread" id="readout">X — &nbsp; Z —</div>
       </div>
-      <div class="legend"><span><i class="sand"></i> Désert</span><span><i class="other"></i> Autre biome</span><span><i
+      <div class="legend"><span><i class="sand"></i> <span id="legendBiome">Biome ciblé</span></span><span><i class="other"></i> Autre biome</span><span><i
             class="unknown"></i> Sans échantillon</span><span><i class="verified"></i> Test vanilla</span><span
           class="end" id="stride">—</span></div>
     </section>
@@ -62,9 +62,10 @@
         <div>
           <div class="overline">RÉSULTATS PERSISTANTS</div>
           <h2>Classement</h2>
-        </div><a class="button" href="/api/records.csv" download>CSV ↓</a>
+        </div><a class="button" id="csv" href="/api/records.csv" download>CSV ↓</a>
       </div>
-      <div class="filters"><button id="est" aria-pressed="true">Estimations</button><button id="exact"
+      <div class="filters"><select id="rankingTarget" aria-label="Biome et altitude du classement"></select>
+        <button id="est" aria-pressed="true">Estimations</button><button id="exact"
           aria-pressed="false">Surfaces exactes</button><select id="sort" aria-label="Trier le classement">
           <option value="area">Surface décroissante</option>
           <option value="recent">Plus récents</option>
@@ -83,13 +84,13 @@
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <div id="empty">Aucun désert enregistré.</div>
+      <div id="empty">Aucune zone enregistrée.</div>
     </section>
     <section class="panel details" id="detail" hidden>
       <div class="panelhead">
         <div>
           <div class="overline">MESURE SÉLECTIONNÉE</div>
-          <h2 id="recordtitle">Détail du désert</h2>
+          <h2 id="recordtitle">Détail du biome</h2>
         </div><button id="copy">Copier la seed</button>
       </div>
       <dl id="facts"></dl>
@@ -107,7 +108,18 @@
       <div class="dialoghead">
         <h2>Recherche</h2><button type="button" id="close" aria-label="Fermer">×</button>
       </div>
+      <section class="targetPicker">
+        <label for="biome">Biome recherché</label>
+        <input id="biomeSearch" type="search" placeholder="Filtrer par nom ou identifiant…" aria-label="Filtrer les biomes">
+        <select id="biome" name="biome" required></select>
+        <div class="slice">
+          <label for="altitude">Altitude Y</label>
+          <input id="altitude" type="number" step="1" placeholder="Surface">
+          <span id="targetHint"></span>
+        </div>
+      </section>
       <div class="formgrid" id="fields"></div>
+      <p id="formError" role="alert"></p>
       <p class="hint">Une limite de 0 lance une recherche continue. La graine manuelle s’exécute une fois.</p>
       <div class="dialogfoot"><button type="button" id="demo">Essai borné · seed 42</button><button class="primary"
           type="submit">Démarrer</button></div>
@@ -116,6 +128,7 @@
   <dialog id="consent">
     <form id="consentform">
       <h2>Vérification vanilla</h2>
+      <p id="verifyTarget"></p>
       <p>Le serveur officiel génère les chunks autour du point sélectionné, teste chaque colonne de la zone et exporte
         le monde jouable.</p><label class="check"><input type="checkbox" required> J’accepte le <a
           href="https://www.minecraft.net/fr-fr/eula" target="_blank" rel="noreferrer">CLUF de Minecraft</a> et le

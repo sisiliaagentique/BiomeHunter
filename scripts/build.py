@@ -12,7 +12,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = json.loads((ROOT / "engine/upstream.json").read_text())
-LIB = {"Windows": "hunter.dll", "Darwin": "libhunter.dylib", "Linux": "libhunter.so"}
+LIB = {"Windows": "hunter_v2.dll", "Darwin": "libhunter_v2.dylib", "Linux": "libhunter_v2.so"}
 
 
 def build(source=None):

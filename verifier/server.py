@@ -119,9 +119,9 @@ class Server:
                 return line
         raise TimeoutError("Vanilla timed out: " + last)
 
-    def load(self, bounds):
+    def load(self, bounds, dimension="minecraft:overworld"):
         x0, z0, x1, z1 = bounds
-        self.send(f"forceload add {x0} {z0} {x1} {z1}")
+        self.send(f"execute in {dimension} run forceload add {x0} {z0} {x1} {z1}")
         deadline = time.monotonic()+90
         chunks = [(x, z) for z in range(z0//16, z1//16+1) for x in range(x0//16, x1//16+1)]
         pending = set(chunks)
@@ -129,7 +129,7 @@ class Server:
             if time.monotonic() > deadline:
                 raise TimeoutError("Chunks not ready")
             for x, z in sorted(pending):
-                self.send(f"execute if loaded {x*16} 64 {z*16} run say BH_READY_{x}_{z}")
+                self.send(f"execute in {dimension} if loaded {x*16} 64 {z*16} run say BH_READY_{x}_{z}")
             self.send("say BH_BATCH_END")
 
             def check(line):

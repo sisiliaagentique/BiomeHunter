@@ -497,6 +497,44 @@ dialog::backdrop {
   gap: 11px
 }
 
+.targetPicker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 8px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: #171d17;
+  border: 1px solid #485343;
+  border-radius: 9px;
+}
+
+.targetPicker > label, .slice {
+  grid-column: 1 / -1;
+}
+
+.targetPicker > label {
+  color: var(--sand);
+  font-weight: 600;
+}
+
+.slice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#altitude { width: 96px }
+#targetHint { flex: 1 1 185px; overflow-wrap: anywhere }
+#rankingTarget { max-width: 100%; margin-left: 0 }
+#formError { color: #ffb59a }
+#formError:empty { display: none }
+@media (max-width: 560px) {
+  .targetPicker { grid-template-columns: minmax(0, 1fr) }
+}
+
 .formgrid label {
   font-size: 12px;
   color: var(--muted)

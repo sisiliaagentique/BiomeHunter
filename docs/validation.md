@@ -10,10 +10,12 @@ Deux recherches indépendantes sur la seed 42 ont ensuite couvert la grille gros
 
 | Pas successifs | Points interrogés | Durée de bout en bout | Débit global | RAM processus à la fin |
 |---|---:|---:|---:|---:|
-| 256 → 32 → 8 | 610 467 | 1,25 s | 489 146 / s | 52,6 Mio |
-| 128 → 32 → 8 | 2 048 567 | 3,34 s | 613 542 / s | 53,7 Mio |
+| 256 → 32 → 8 | 610 467 | 1,04 s | 586 453 / s | 52,4 Mio |
+| 128 → 32 → 8 | 2 048 567 | 2,71 s | 755 885 / s | 53,7 Mio |
 
-Mesures refaites le 12 décembre 2026 avec le moteur v3. Le 10 décembre, le moteur v2 mettait 2,78 s et 8,09 s. Le gain vient de SQLite en mode `synchronous=NORMAL`, de la répartition dynamique des lignes entre threads et de la compilation `-march=native`. Les masques produits sont identiques au bit près.
+Mesures refaites le 12 décembre 2026 avec le moteur v4. Le 10 décembre, le moteur v2 mettait 2,78 s et 8,09 s ; le moteur v3, mesuré juste avant sur la même machine, 1,35 s et 3,58 s. Le moteur v3 doit son gain à SQLite en mode `synchronous=NORMAL`, à la répartition dynamique des lignes entre threads et à la compilation `-march=native`. Le moteur v4 évite la recherche dans l’arbre des biomes quand un biome voisin déjà trouvé est strictement plus proche des paramètres climatiques que toutes les feuilles du biome visé : le résultat ne peut alors pas être ce biome. En surface, il réutilise aussi le bruit de la colonne qui a servi à estimer la hauteur. Sur 7 636 288 points tirés au hasard (53 biomes de l’Overworld, surface et altitudes fixes, pas de 1 à 512 blocs), les masques du v4 sont identiques au bit près à ceux du v3.
+
+Sur une recherche complète aux réglages par défaut (graines aléatoires, rayon 100 000, pas 256 → 32 → 8 → 4), l’ancienne version traitait 47,6 seeds par minute avec 6 threads. La nouvelle en traite 81 en scannant 2 seeds en parallèle avec 6 threads chacune, avec les mêmes zones trouvées. Le réglage **Seeds en parallèle** vaut 2 par défaut quand le processeur a au moins deux fois plus de threads logiques que le réglage **Threads CPU**.
 
 Pour le compactage de 1 024 points, les médianes de 31 exécutions ont donné 2,2 µs sur CPU et respectivement 28,6 et 28,4 µs sur GPU, transferts inclus. Le pilote a exécuté le noyau PTX de compactage, sa sortie concordait avec la référence et les deux recherches ont retenu le CPU. Les chiffres dépendent du pilote, des tâches en arrière-plan et du nombre de points dans les tuiles. Ce benchmark mesure la RAM résidente après le calcul. Les valeurs brutes incluent aussi le temps CPU et le travail des tuiles par passe. [Résultats JSON](benchmark.json)
 

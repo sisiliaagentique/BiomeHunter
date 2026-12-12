@@ -11,13 +11,13 @@
         8
       ],
       "threads": 4,
-      "elapsed_s": 1.248,
-      "tile_work_s": 0.9674,
-      "cpu_tile_s": 3.5312,
+      "elapsed_s": 1.0409,
+      "tile_work_s": 0.7806,
+      "cpu_tile_s": 2.7344,
       "queries": 610467,
-      "end_to_end_per_s": 489146,
-      "rss_after_bytes": 55185408,
-      "mask_benchmark": "Pack CPU 2.2 µs / CUDA 28.6 µs · CPU",
+      "end_to_end_per_s": 586453,
+      "rss_after_bytes": 54947840,
+      "mask_benchmark": "Pack CPU 2.3 µs / CUDA 55.2 µs · CPU",
       "stages": [
         {
           "stage": 0,
@@ -45,13 +45,13 @@
         8
       ],
       "threads": 4,
-      "elapsed_s": 3.3389,
-      "tile_work_s": 2.8696,
-      "cpu_tile_s": 10.125,
+      "elapsed_s": 2.7102,
+      "tile_work_s": 2.3237,
+      "cpu_tile_s": 8.0938,
       "queries": 2048567,
-      "end_to_end_per_s": 613542,
-      "rss_after_bytes": 56307712,
-      "mask_benchmark": "Pack CPU 2.2 µs / CUDA 28.4 µs · CPU",
+      "end_to_end_per_s": 755885,
+      "rss_after_bytes": 56328192,
+      "mask_benchmark": "Pack CPU 2.3 µs / CUDA 49.7 µs · CPU",
       "stages": [
         {
           "stage": 0,

@@ -47,7 +47,7 @@ def main():
         try:
             with closing(connect(args.db)) as db, db:
                 while (r := one(db, "SELECT * FROM runs ORDER BY id DESC LIMIT 1"))["state"] == "running":
-                    app.search.seed(r)
+                    app.search.work(r)
                 active = json.loads(r["config"])
                 print(json.dumps({"run": r, "compute": app.search.gpu_info,
                       "records": len(records(db, active["biome"], active["y"]))}, indent=2))

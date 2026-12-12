@@ -175,6 +175,7 @@ const fields = () => [
   ["limit", tr("Nombre de seeds", "Number of seeds"), "number"],
   ["radius", tr("Rayon (blocs)", "Radius (blocks)"), "number"],
   ["threads", tr("Threads CPU", "CPU threads"), "number"],
+  ["parallel", tr("Seeds en parallèle", "Seeds in parallel"), "number"],
   ["strides", tr("Pas successifs (blocs)", "Scan steps (blocks)"), "text"],
   ["tile", tr("Côté de tuile (points)", "Tile width (points)"), "number"],
   ["fine_tiles", tr("Tuiles par passe fine", "Tiles per fine pass"), "number"],
@@ -286,7 +287,7 @@ function update(s) {
   $("time").textContent = r ? "Session " + fmt(r.elapsed) + tr(" s · tuiles ", " s · tiles ") + fmt(Number(r.wall.toFixed(2))) +
     " s · CPU " + fmt(Number(r.cpu.toFixed(2))) + " s" : "";
   $("progress").textContent = s.live.seed ? 'Seed ' + s.live.seed + tr(" · pas ", " · step ") + s.live.stride + " · " + s.live.tiles +
-    "/" + s.live.total + tr(" tuiles", " tiles") : "";
+    "/" + s.live.total + tr(" tuiles", " tiles") + (s.live.seeds > 1 ? " · " + s.live.seeds + tr(" seeds en parallèle", " seeds in parallel") : "") : "";
   $("queue").textContent = s.job.state === "running" ? tr("1 vérification en cours", "1 verification in progress") : tr("0 vérification en attente", "No pending checks");
   $("start").hidden = ["paused", "running"].includes(key);
   $("pause").hidden = key !== "running";

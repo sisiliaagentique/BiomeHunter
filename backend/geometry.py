@@ -6,8 +6,12 @@ from heapq import heappush, heappushpop
 
 def components(tiles, size, step, spawn, radius, limit=8):
     bands = defaultdict(list)
-    for tx, tz in tiles:
+    hits = defaultdict(list)
+    for (tx, tz), buf in tiles.items():
         bands[tz].append(tx)
+        # Tiles without a target sample yield no runs; skip them when scanning rows.
+        if 2 in buf:
+            hits[tz].append(tx)
     previous = []
     active = {}
     top = []
@@ -33,7 +37,7 @@ def components(tiles, size, step, spawn, radius, limit=8):
             heappushpop(top, item)
     last = None
     for band in sorted(bands):
-        xs = sorted(bands[band])
+        xs = sorted(hits[band])
         for row in range(size):
             j = band*size+row
             if last is not None and j != last+1:
@@ -66,8 +70,12 @@ def components(tiles, size, step, spawn, radius, limit=8):
                 while k < len(previous) and previous[k][0] <= b:
                     touched.add(root(previous[k][2]))
                     k += 1
-                clip = any(not inside(i, d)
-                           for i, d in ((a-1, j), (b+1, j), (a, j-1), (b, j-1), (a, j+1), (b, j+1)))
+                # The disk is convex: if the far corner of the box around these six
+                # neighbours is inside, all of them are, and the full test is skipped.
+                fx = a-1 if abs((a-1)*step-sx) > abs((b+1)*step-sx) else b+1
+                fz = j-1 if abs((j-1)*step-sz) > abs((j+1)*step-sz) else j+1
+                clip = not inside(fx, fz) and any(
+                    not inside(i, d) for i, d in ((a-1, j), (b+1, j), (a, j-1), (b, j-1), (a, j+1), (b, j+1)))
                 partial = unknown(a-1, j) or unknown(b+1, j)
                 if row in (0, size-1) and not partial:
                     dz = j-1 if row == 0 else j+1

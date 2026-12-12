@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 from verifier.verify import verify
 from scripts.build import ROOT
+from backend.biomes import DEFAULT_BIOME
 
 
 def main():
@@ -18,7 +19,8 @@ def main():
     for case in cases:
         with tempfile.TemporaryDirectory(dir=scratch) as d:
             evidence = verify(int(case["seed"]), case["point"], case.get("radius", 6000), case["side"],
-                              Path(d), ROOT/".cache/mojang", args.accept_eula)
+                              Path(d), ROOT/".cache/mojang", args.accept_eula,
+                              biome=case.get("biome", DEFAULT_BIOME), y=case.get("y"))
             digest = hashlib.sha256(json.dumps(evidence["samples"], separators=(",", ":")).encode()).hexdigest()
             if digest != case["sample_digest"] or evidence["spawn"] != case["spawn"] or evidence["status"] != case["status"] or evidence["exact_area"] != case.get("exact_area"):
                 raise RuntimeError(f"Vanilla fixture mismatch at {case['point']}")

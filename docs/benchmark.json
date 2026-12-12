@@ -1,0 +1,74 @@
+{
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26300-SP0",
+  "results": [
+    {
+      "radius": 100000,
+      "seed": "42",
+      "strides": [
+        256,
+        32,
+        8
+      ],
+      "threads": 4,
+      "elapsed_s": 2.7784,
+      "tile_work_s": 1.0632,
+      "cpu_tile_s": 3.9688,
+      "queries": 610467,
+      "end_to_end_per_s": 219717,
+      "rss_after_bytes": 53878784,
+      "mask_benchmark": "Pack CPU 2.2 µs / CUDA 42.4 µs · CPU",
+      "stages": [
+        {
+          "stage": 0,
+          "tiles": 528,
+          "queries": 479395
+        },
+        {
+          "stage": 1,
+          "tiles": 64,
+          "queries": 65536
+        },
+        {
+          "stage": 2,
+          "tiles": 64,
+          "queries": 65536
+        }
+      ]
+    },
+    {
+      "radius": 100000,
+      "seed": "42",
+      "strides": [
+        128,
+        32,
+        8
+      ],
+      "threads": 4,
+      "elapsed_s": 8.0939,
+      "tile_work_s": 3.7597,
+      "cpu_tile_s": 12.4688,
+      "queries": 2048567,
+      "end_to_end_per_s": 253099,
+      "rss_after_bytes": 55263232,
+      "mask_benchmark": "Pack CPU 2.2 µs / CUDA 53.6 µs · CPU",
+      "stages": [
+        {
+          "stage": 0,
+          "tiles": 1980,
+          "queries": 1917495
+        },
+        {
+          "stage": 1,
+          "tiles": 64,
+          "queries": 65536
+        },
+        {
+          "stage": 2,
+          "tiles": 64,
+          "queries": 65536
+        }
+      ]
+    }
+  ]
+}

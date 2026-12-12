@@ -1,0 +1,37 @@
+# Validation sur le poste cible
+
+Essais locaux du 10 décembre 2026. Windows 11, Ryzen 5 5600 (6 cœurs, 12 threads), RTX 4060 (8 Gio), pilote 610.88, Python 3.12.10, Java 21 et GCC/OpenMP. Le test Chromium utilise un profil temporaire distinct.
+
+## Recherche et mesures
+
+La recherche CLI bornée sur la seed 42, dans un rayon de 6 000 blocs, a persisté 4 candidats et 144 tuiles dans SQLite. Répartition des 129 681 échantillons : 6 902 au pas 128, 59 149 au pas 32 et 63 630 au pas 8. Le premier candidat regroupe 8 266 points de désert, soit **529 024 blocs² estimés**. Son raffinement atteint un bord de tuile non explorée. Son emprise échantillonnée va de (2816, 1792) à (3640, 2808).
+
+Deux recherches indépendantes sur la seed 42 ont ensuite couvert la grille grossière du cercle de **rayon 100 000** autour du spawn estimé. Chaque résultat ci-dessous correspond à un seul passage avec 4 threads, 64 tuiles par passe fine, 32 × 32 points par tuile. Le débit inclut la planification, SQLite, la mesure CUDA, les deux raffinements et la fusion des composantes.
+
+| Pas successifs | Points interrogés | Durée de bout en bout | Débit global | RAM processus à la fin |
+|---|---:|---:|---:|---:|
+| 256 → 32 → 8 | 610 467 | 2,78 s | 219 717 / s | 51,4 Mio |
+| 128 → 32 → 8 | 2 048 567 | 8,09 s | 253 099 / s | 52,7 Mio |
+
+Pour le compactage de 1 024 points, les médianes de 31 exécutions ont donné 2,2 µs sur CPU et respectivement 42,4 et 53,6 µs sur GPU, transferts inclus. Le pilote a exécuté le noyau PTX de compactage, sa sortie concordait avec la référence et les deux recherches ont retenu le CPU. Les chiffres dépendent du pilote, des tâches en arrière-plan et du nombre de points dans les tuiles. Ce benchmark mesure la RAM résidente après le calcul. Les valeurs brutes incluent aussi le temps CPU et le travail des tuiles par passe. [Résultats JSON](benchmark.json)
+
+## Monde réel
+
+Le SHA‑1 du JAR officiel local correspond à **59353fb40c36d304f2035d51e7d6e6baa98dc05c** (51 627 615 octets). Le serveur a démarré avec le générateur par défaut, puis sauvegardé les chunks et quitté proprement. Les régions et les mondes générés sont exclus de Git.
+
+| Essai | Résultat vanilla |
+|---|---|
+| Seed 42, point (3168, 2592), côté 17 | 289 réponses directes confirmant le désert. Hauteurs de surface de Y=58 à Y=65. Spawn réel (−32, 81, 0), spawn Cubiomes estimé (−24, 8) en X/Z. La composante continue hors du carré. |
+| Seed 42, point (3532, 2592), côté 25 | 625 classifications concordantes entre Anvil et vanilla. 214 colonnes de désert et 411 de rivière, surface à Y=62. Le point central est une rivière et a été rejeté. |
+| Seed 55, cercle de rayon 5 autour du spawn réel (16, 73, 16), côté 15 | 225 requêtes de contrôle. **81 blocs² exacts** à l’intérieur du cercle, composante coupée par sa limite. Il s’agit d’un test de frontière sur une toute petite fenêtre. |
+
+Sur le premier essai, la génération et le premier arrêt ont pris 18,15 s. Le décodage a pris 0,022 s, la deuxième session de requêtes directes et sa fermeture 9,79 s, et la création de l’export 0,16 s. Le ZIP a été extrait dans une nouvelle instance puis **rechargé avec le serveur vanilla 1.21.1**. Le serveur a de nouveau confirmé le biome de désert au point (3168, 63, 2592). La commande de visite est `/tp @s 3168 65 2592`. Le chargement sur le client graphique reste un contrôle manuel.
+
+## Reproduire
+
+- `python -m unittest discover -s tests -v` couvre les 64 bits, les indices négatifs, les migrations, le verrou interprocessus, le masque compact, les jointures de tuiles, les trous, les diagonales, la fermeture de frontière, les comparaisons à un parcours de référence, l’arrêt/reprise, les requêtes HTTP et la parité CUDA lorsque le pilote est disponible.
+- `node scripts/browser-smoke.mjs` enchaîne connexion SSE, soumission d’une recherche manuelle, chargement des tuiles, classement, sélection et affichage mobile à 375 px.
+- `python -m scripts.bench --radius 100000` répète les deux mesures sur une base temporaire.
+- `python hunt.py --db data/essai.sqlite scan --config config/smoke.json`, puis `python hunt.py --db data/essai.sqlite verify 1 --accept-eula` après acceptation du CLUF, régénèrent le premier résultat et son export dans une base neuve. Pour rejouer les trois zones et comparer les références enregistrées, utiliser `python -m scripts.check_vanilla --accept-eula`.
+
+Les recherches sont heuristiques. Aucune mesure de ces essais ne détermine le plus grand désert du jeu.

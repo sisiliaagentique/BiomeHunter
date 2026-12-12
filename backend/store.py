@@ -2,6 +2,7 @@ from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
+from .biomes import DEFAULT_BIOME
 
 SCHEMA = """
 CREATE TABLE runs(id INTEGER PRIMARY KEY, config TEXT NOT NULL, state TEXT NOT NULL,
@@ -53,6 +54,9 @@ def initialize(path):
                 PRAGMA user_version=3;
                 COMMIT;""")
         db.execute("DELETE FROM verification_pins")
+        # Older scans stored only desert masks from the surface sampler.
+        db.execute("""UPDATE runs SET config=json_set(config,'$.biome',?,'$.y',NULL)
+                   WHERE json_type(config,'$.biome') IS NULL""", (DEFAULT_BIOME,))
         db.execute("UPDATE runs SET state='paused' WHERE state='running'")
 
 
@@ -61,10 +65,12 @@ def one(db, sql, *params):
     return dict(r) if r else None
 
 
-def records(db):
+def records(db, biome=None, y=None):
     result = []
     for row in db.execute("""SELECT r.*,s.seed,s.sx,s.sz,s.run,u.config FROM records r JOIN scans s
-        ON s.id=r.scan JOIN runs u ON u.id=s.run ORDER BY r.area DESC,r.id LIMIT 10000"""):
+        ON s.id=r.scan JOIN runs u ON u.id=s.run
+        WHERE (? IS NULL OR (json_extract(u.config,'$.biome')=? AND json_extract(u.config,'$.y') IS ?))
+        ORDER BY r.area DESC,r.id LIMIT 10000""", (biome, biome, y)):
         item = dict(row)
         for k in ("geometry", "config", "evidence"):
             if item[k]:

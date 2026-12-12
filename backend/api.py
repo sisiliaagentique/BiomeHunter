@@ -14,8 +14,9 @@ import threading
 import time
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from .config import DEFAULT
+from .biomes import BIOMES, target, teleport
 from .lease import Lease
 from .telemetry import Telemetry
 from .packing import Codec
@@ -67,9 +68,16 @@ class App:
                     "SELECT strftime('%s',coalesce(?,'now'))-strftime('%s',?)", (end, run["created"])).fetchone()[0]
                 run["partial"] = db.execute(
                     "SELECT COUNT(*) FROM scans WHERE run=? AND status='partial'", (run["id"],)).fetchone()[0]
-            ranks = one(db, "SELECT COUNT(*) AS count,MAX(area) AS best,MAX(exact_area) AS exact FROM records")
+            targets = [dict(row) for row in db.execute("""
+                SELECT json_extract(u.config,'$.biome') AS biome, json_extract(u.config,'$.y') AS y,
+                       count(*) AS count, max(r.area) AS best, max(r.exact_area) AS exact
+                FROM records r JOIN scans s ON s.id=r.scan JOIN runs u ON u.id=s.run
+                GROUP BY biome,y ORDER BY biome,y""")]
+            active = run["config"] if run else DEFAULT
+            ranks = next((t for t in targets if t["biome"] == active["biome"] and t["y"] == active["y"]),
+                         dict(count=0, best=None, exact=None))
         return dict(run=run, stats=ranks, live=self.search.live, gpu=self.search.gpu_info, memory=rss(), job=self.job,
-                    defaults=DEFAULT, engine=self.pin, telemetry=self.telemetry.snapshot())
+                    defaults=DEFAULT, engine=self.pin, telemetry=self.telemetry.snapshot(), targets=targets)
 
     def verify_record(self, rid, accepted):
         if accepted is not True:
@@ -91,7 +99,8 @@ class App:
                     c = json.loads(row["config"])
                     dest = self.directory/str(rid)
                     result = verify(int(row["seed"]), json.loads(row["geometry"])["point"], c["radius"], c["verify_side"],
-                                    dest, ROOT/".cache/mojang", True, self.cancel, c["disk_mb"])
+                                    dest, ROOT/".cache/mojang", True, self.cancel, c["disk_mb"],
+                                    biome=c["biome"], y=c["y"])
                     summary = {k: v for k, v in result.items() if k != "samples"}
                     with closing(connect(self.search.path)) as db, db:
                         db.execute("UPDATE records SET status=?,evidence=?,exact_area=? WHERE id=?",
@@ -149,6 +158,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, (ROOT/"frontend"/name).read_bytes(), mime+"; charset=utf-8")
             if path == "/api/state":
                 return self.reply(200, self.app.snapshot())
+            if path == "/api/biomes":
+                return self.reply(200, BIOMES)
             if path == "/api/events":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -162,15 +173,22 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with closing(connect(self.app.search.path)) as db, db:
                 if path in ("/api/records", "/api/records.csv"):
-                    rows = records(db)
+                    query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    biome = y = None
+                    if "biome" in query:
+                        level = query.get("y", ["surface"])[0]
+                        biome, _, y = target(query["biome"][0], None if level == "surface" else int(level))
+                    rows = records(db, biome, y)
                     if path.endswith(".csv"):
                         out = io.StringIO()
                         w = csv.writer(out)
                         w.writerow(["seed_decimal", "estimated_blocks2", "exact_blocks2",
-                                   "x", "z", "stride", "status", "timestamp_utc"])
+                                   "x", "z", "stride", "status", "timestamp_utc", "biome", "dimension", "y"])
                         for r in rows:
-                            w.writerow([r["seed"], r["area"], r["exact_area"], *r["geometry"]
-                                       ["point"], r["geometry"]["stride"], r["status"], r["created"]])
+                            c = r["config"]
+                            w.writerow([r["seed"], r["area"], r["exact_area"], *r["geometry"]["point"],
+                                        r["geometry"]["stride"], r["status"], r["created"], c["biome"],
+                                        BIOMES[c["biome"]]["dimension"], c["y"] if c["y"] is not None else "surface"])
                         return self.reply(200, out.getvalue().encode(), "text/csv", "biomehunter.csv")
                     return self.reply(200, rows)
                 m = re.fullmatch(r"/api/record/(\d+)/(map|json|world|log|evidence)(?:/(-?\d+)/(-?\d+))?", path)
@@ -181,6 +199,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not r:
                         return self.reply(404, {"error": "Unknown record"})
                     c = json.loads(r["config"])
+                    dimension = BIOMES[c["biome"]]["dimension"]
                     if m[2] == "map":
                         if m[3] is not None:
                             row = one(db, "SELECT data FROM tiles WHERE scan=? AND stage=? AND tx=? AND tz=?",
@@ -200,9 +219,14 @@ class Handler(BaseHTTPRequestHandler):
                                 delta = math.isqrt(radius*radius-(j*stride-r["sz"])**2)
                                 total += (r["sx"]+delta)//stride+(delta-r["sx"])//stride+1
                             item.update(stride=stride, eligible=total, skipped=total-item["sampled"])
+                        geom = json.loads(r["geometry"])
+                        x, z = geom["point"]
+                        tp = teleport(dimension, x, c["y"] if c["y"] is not None else "~", z)
                         return self.reply(200, dict(keys=keys, tile=c["tile"], stride=c["strides"][r["stage"]], radius=c["radius"],
-                                                    spawn=[r["sx"], r["sz"]], geometry=json.loads(r["geometry"]), passes=passes))
+                                                    spawn=[r["sx"], r["sz"]], geometry=geom, passes=passes,
+                                                    biome=c["biome"], dimension=dimension, y=c["y"], tp=tp))
                     if m[2] == "json":
+                        r.update(biome=c["biome"], dimension=dimension, y=c["y"])
                         for k in ("geometry", "config", "evidence"):
                             r[k] = json.loads(r[k]) if r[k] else None
                         return self.reply(200, r, name="record.json")

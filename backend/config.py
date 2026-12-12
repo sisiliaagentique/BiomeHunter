@@ -1,10 +1,11 @@
 import os
 import re
 from math import ceil
+from .biomes import DEFAULT_BIOME, target
 
 MASK = (1 << 64)-1
 MIN, MAX = -(1 << 63), (1 << 63)-1
-DEFAULT = dict(mode="random", seed="42", index="0", limit=0, radius=100000, strides=[256, 32, 8, 4],
+DEFAULT = dict(biome=DEFAULT_BIOME, y=None, mode="random", seed="42", index="0", limit=0, radius=100000, strides=[256, 32, 8, 4],
                tile=32, threads=max(1, min(6, (os.cpu_count() or 2)//2)), candidates=4, fine_tiles=96,
                ram_mb=512, vram_mb=256, gpu=False, verify_side=17, disk_mb=1024, retain=100)
 
@@ -22,6 +23,7 @@ def config(raw):
     if type(raw) != dict or set(raw)-set(DEFAULT):
         raise ValueError("Unknown configuration field")
     c = DEFAULT | raw
+    c["biome"], _, c["y"] = target(c["biome"], c["y"])
     first = integer_string(c["seed"], MIN, MAX)
     idx = integer_string(c["index"], 0, MASK)
     if c["mode"] not in ("random", "range", "manual") or type(c["gpu"]) != bool:

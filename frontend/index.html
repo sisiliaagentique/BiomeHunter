@@ -5,136 +5,137 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111511">
-  <title>BiomeHunter · Atlas des biomes</title>
+  <title data-en="BiomeHunter · Biome Atlas">BiomeHunter · Atlas des biomes</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/app.js"></script>
 </head>
 
 <body>
-  <aside><a class="brand" href="#overview" aria-label="BiomeHunter, accueil"><span class="mark"
-        aria-hidden="true">◈</span>BiomeHunter</a>
-    <nav aria-label="Navigation"><a href="#overview">◫ &nbsp; Vue d’ensemble</a><a href="#atlas">⌖ &nbsp; Atlas des
-        biomes</a><a href="#ranking">≡ &nbsp; Classement</a><button id="settings">⚙ &nbsp; Paramètres</button></nav>
-    <section class="sidefoot"><span class="light"></span> <b id="link">Connexion…</b>
-      <p>Minecraft Java · 1.21.1</p>
-    </section>
-  </aside>
+  <aside><div class="bar">
+    <a class="brand" href="#overview"><canvas data-art="block" aria-hidden="true"></canvas>BiomeHunter</a>
+    <nav aria-label="Navigation"><a href="#overview" data-en="Home">Accueil</a><a href="#atlas" data-en="Map">Carte</a><a href="#ranking" data-en="Leaderboard">Classement</a><button id="settings" data-en="Settings">Paramètres</button></nav>
+    <div class="sidefoot"><span class="light"></span><b id="link" data-en="Connecting…">Connexion…</b></div>
+    <div class="languages" role="group" aria-label="Langue" data-en-aria-label="Language">
+      <button type="button" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+      <button type="button" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </div></aside>
   <main id="overview">
     <header>
-      <div class="overline"><i></i> OBSERVATOIRE DES BIOMES</div>
-      <h1>Atlas des biomes<span>.</span></h1>
-      <p class="subtitle" id="current">Recherche des plus grandes zones contiguës dans Minecraft Java 1.21.1.</p>
+      <canvas id="vista" width="540" height="104" aria-hidden="true"></canvas>
+      <div class="hero">
+        <div class="version">MINECRAFT JAVA &nbsp; / &nbsp; 1.21.1</div>
+        <h1 aria-label="BiomeHunter"><canvas id="titleArt" width="69" height="10" aria-hidden="true"></canvas></h1>
+        <p id="current" data-en="Explore all 63 natural biomes.">Explore les 63 biomes naturels.</p>
+        <div class="actions"><button class="primary" id="start" data-en="Start a search">Démarrer une recherche</button><button id="pause" hidden>Pause</button><button id="resume" hidden data-en="Resume">Reprendre</button><button id="stop" hidden data-en="Stop">Arrêter</button><span id="state" class="pill" data-en="Idle">Inactif</span></div>
+      </div>
     </header>
-    <div class="actions"><span id="state" class="pill">Inactif</span><button class="primary" id="start">Démarrer une
-        recherche</button><button id="pause" hidden>Pause</button><button id="resume" hidden>Reprendre</button><button
-        id="stop" hidden>Arrêter</button></div>
     <div class="metrics">
-      <article><label>Meilleure estimation</label><strong id="best">—</strong><small id="bestLabel">blocs²</small></article>
-      <article><label>Seeds terminées</label><strong id="completed">0</strong><small id="partial">0 en cours</small>
+      <article><canvas aria-hidden="true" data-art="gold"></canvas><label data-en="Best estimate">Meilleure estimation</label><strong id="best">—</strong><small id="bestLabel" data-en="blocks²">blocs²</small></article>
+      <article><canvas aria-hidden="true" data-art="sprout"></canvas><label data-en="Seeds scanned">Seeds terminées</label><strong id="completed">0</strong><small id="partial" data-en="0 in progress">0 en cours</small>
       </article>
-      <article><label>Débit du moteur</label><strong id="speed">—</strong><small>échantillons / seconde active</small>
+      <article><canvas aria-hidden="true" data-art="bolt"></canvas><label data-en="Scan speed">Débit du moteur</label><strong id="speed">—</strong><small data-en="samples / s">échantillons / s</small>
       </article>
-      <article><label>Candidats conservés</label><strong id="count">0</strong><small id="queue">Vérification
-          disponible</small></article>
+      <article><canvas aria-hidden="true" data-art="chest"></canvas><label data-en="Saved areas">Zones retenues</label><strong id="count">0</strong><small id="queue" data-en="Verification available">Vérification disponible</small></article>
     </div>
     <section class="panel" id="atlas">
       <div class="panelhead">
         <div>
-          <div class="overline">CARTOGRAPHIE</div>
-          <h2>Carte du biome</h2>
+          <canvas data-art="compass" aria-hidden="true"></canvas>
+          <h2 data-en="Biome map">Carte du biome</h2>
         </div>
-        <div class="mapactions"><button id="fit">Centrer</button><button id="circle">Rayon entier</button><button
+        <div class="mapactions"><button id="fit" data-en="Center">Centrer</button><button id="circle" data-en="Full radius">Rayon entier</button><button
             id="png">PNG ↓</button></div>
       </div>
-      <div class="mapbox"><canvas id="canvas" tabindex="0"
-          aria-label="Carte interactive des échantillons, touches fléchées et + ou − pour naviguer"></canvas>
-        <div class="mapbadge" id="mapbadge">Aucune carte sélectionnée</div>
-        <div class="zooms"><button id="plus" aria-label="Zoom avant">+</button><button id="minus"
-            aria-label="Zoom arrière">−</button></div>
+      <div class="mapbox blank">
+        <div class="welcome"><canvas data-art="map" aria-hidden="true"></canvas>
+          <strong data-en="Uncharted territory">Territoire inexploré</strong><span id="mapHint" data-en="Start a search to reveal the map.">Lance une recherche pour révéler la carte.</span></div><canvas id="canvas" tabindex="0"
+          aria-label="Carte interactive des échantillons, touches fléchées et + ou − pour naviguer" data-en-aria-label="Interactive sample map. Use the arrow keys to pan and + or − to zoom."></canvas>
+        <div class="mapbadge" id="mapbadge" data-en="No map selected">Aucune carte sélectionnée</div>
+        <div class="zooms"><button id="plus" aria-label="Zoom avant" data-en-aria-label="Zoom in">+</button><button id="minus"
+            aria-label="Zoom arrière" data-en-aria-label="Zoom out">−</button></div>
         <div class="mapread" id="readout">X — &nbsp; Z —</div>
       </div>
-      <div class="legend"><span><i class="sand"></i> <span id="legendBiome">Biome ciblé</span></span><span><i class="other"></i> Autre biome</span><span><i
-            class="unknown"></i> Sans échantillon</span><span><i class="verified"></i> Test vanilla</span><span
+      <div class="legend"><span><i class="sand"></i> <span id="legendBiome" data-en="Target biome">Biome ciblé</span></span><span><i class="other"></i> <span data-en="Other biome">Autre biome</span></span><span><i
+            class="unknown"></i> <span data-en="Not sampled">Sans échantillon</span></span><span><i class="verified"></i> <span data-en="Vanilla check">Test vanilla</span></span><span
           class="end" id="stride">—</span></div>
     </section>
     <section class="panel" id="ranking">
       <div class="panelhead">
         <div>
-          <div class="overline">RÉSULTATS PERSISTANTS</div>
-          <h2>Classement</h2>
+          <canvas data-art="gold" aria-hidden="true"></canvas>
+          <h2 data-en="Leaderboard">Classement</h2>
         </div><a class="button" id="csv" href="/api/records.csv" download>CSV ↓</a>
       </div>
-      <div class="filters"><select id="rankingTarget" aria-label="Biome et altitude du classement"></select>
-        <button id="est" aria-pressed="true">Estimations</button><button id="exact"
-          aria-pressed="false">Surfaces exactes</button><select id="sort" aria-label="Trier le classement">
-          <option value="area">Surface décroissante</option>
-          <option value="recent">Plus récents</option>
+      <div class="filters"><select id="rankingTarget" aria-label="Biome et altitude du classement" data-en-aria-label="Leaderboard biome and Y level"></select>
+        <button id="est" aria-pressed="true" data-en="Estimates">Estimations</button><button id="exact"
+          aria-pressed="false" data-en="Exact areas">Surfaces exactes</button><select id="sort" aria-label="Trier le classement" data-en-aria-label="Sort leaderboard">
+          <option value="area" data-en="Largest first">Surface décroissante</option>
+          <option value="recent" data-en="Newest first">Plus récents</option>
         </select></div>
       <div class="tablewrap">
         <table>
           <thead>
             <tr>
               <th>Seed</th>
-              <th>Surface · blocs²</th>
+              <th data-en="Area · blocks²">Surface · blocs²</th>
               <th>X / Z</th>
-              <th>Vérification</th>
-              <th>Bord</th>
+              <th data-en="Verification">Vérification</th>
+              <th data-en="Boundary">Bord</th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <div id="empty">Aucune zone enregistrée.</div>
+      <div id="empty" data-en="No areas saved.">Aucune zone enregistrée.</div>
     </section>
     <section class="panel details" id="detail" hidden>
       <div class="panelhead">
         <div>
-          <div class="overline">MESURE SÉLECTIONNÉE</div>
-          <h2 id="recordtitle">Détail du biome</h2>
-        </div><button id="copy">Copier la seed</button>
+          <canvas data-art="block" aria-hidden="true"></canvas>
+          <h2 id="recordtitle" data-en="Biome details">Détail du biome</h2>
+        </div><button id="copy" data-en="Copy seed">Copier la seed</button>
       </div>
       <dl id="facts"></dl>
-      <div class="detailactions"><button id="verify" class="primary">Vérifier et exporter le monde</button><button
-          id="cancel" hidden>Annuler la vérification</button><button id="tp">Copier /tp</button><a class="button"
-          id="json">JSON ↓</a><a class="button" id="world" hidden>Monde .zip ↓</a><a class="button" id="log"
-          hidden>Journal vanilla</a><button id="delete">Supprimer</button></div>
+      <div class="detailactions"><button id="verify" class="primary" data-en="Verify and export world">Vérifier et exporter le monde</button><button
+          id="cancel" hidden data-en="Cancel verification">Annuler la vérification</button><button id="tp" data-en="Copy /tp">Copier /tp</button><a class="button"
+          id="json">JSON ↓</a><a class="button" id="world" hidden data-en="World .zip ↓">Monde .zip ↓</a><a class="button" id="log"
+          hidden data-en="Vanilla log">Journal vanilla</a><button id="delete" data-en="Delete">Supprimer</button></div>
     </section>
-    <section class="system"><b>Moteur local</b><span id="compute">CPU · OpenMP</span><span id="memory">—</span><span
+    <section class="system"><b data-en="Local engine">Moteur local</b><span id="compute">CPU · OpenMP</span><span id="memory">—</span><span
         id="time">—</span><span id="progress"></span></section>
     <div id="message" role="status"></div>
   </main>
   <dialog id="dialog">
     <form id="form">
       <div class="dialoghead">
-        <h2>Recherche</h2><button type="button" id="close" aria-label="Fermer">×</button>
+        <h2 data-en="New search">Nouvelle recherche</h2><button type="button" id="close" aria-label="Fermer" data-en-aria-label="Close">×</button>
       </div>
       <section class="targetPicker">
-        <label for="biome">Biome recherché</label>
-        <input id="biomeSearch" type="search" placeholder="Filtrer par nom ou identifiant…" aria-label="Filtrer les biomes">
+        <label for="biome" data-en="Target biome">Biome recherché</label>
+        <input id="biomeSearch" type="search" placeholder="Filtrer par nom ou identifiant…" data-en-placeholder="Filter by name or ID…" aria-label="Filtrer les biomes" data-en-aria-label="Filter biomes">
         <select id="biome" name="biome" required></select>
         <div class="slice">
-          <label for="altitude">Altitude Y</label>
-          <input id="altitude" type="number" step="1" placeholder="Surface">
+          <label for="altitude" data-en="Y level">Altitude Y</label>
+          <input id="altitude" type="number" step="1" placeholder="Surface" data-en-placeholder="Surface">
           <span id="targetHint"></span>
         </div>
       </section>
       <div class="formgrid" id="fields"></div>
+      <details id="more"><summary data-en="Advanced settings">Réglages avancés</summary><div class="formgrid" id="advanced"></div></details>
       <p id="formError" role="alert"></p>
-      <p class="hint">Une limite de 0 lance une recherche continue. La graine manuelle s’exécute une fois.</p>
-      <div class="dialogfoot"><button type="button" id="demo">Essai borné · seed 42</button><button class="primary"
-          type="submit">Démarrer</button></div>
+      <p class="hint" data-en="Set the limit to 0 for continuous scanning. A manual seed runs once.">Une limite de 0 lance une recherche continue. La seed manuelle s’exécute une fois.</p>
+      <div class="dialogfoot"><button type="button" id="demo" data-en="Quick test · seed 42">Essai rapide · seed 42</button><button class="primary"
+          type="submit" data-en="Start">Démarrer</button></div>
     </form>
   </dialog>
   <dialog id="consent">
     <form id="consentform">
-      <h2>Vérification vanilla</h2>
+      <h2 data-en="Vanilla verification">Vérification vanilla</h2>
       <p id="verifyTarget"></p>
-      <p>Le serveur officiel génère les chunks autour du point sélectionné, teste chaque colonne de la zone et exporte
-        le monde jouable.</p><label class="check"><input type="checkbox" required> J’accepte le <a
-          href="https://www.minecraft.net/fr-fr/eula" target="_blank" rel="noreferrer">CLUF de Minecraft</a> et le
-        lancement local.</label>
-      <div class="dialogfoot"><button type="button" id="noconsent">Fermer</button><button class="primary">Lancer le
-          test</button></div>
+      <p data-en="The official server generates chunks around the selected point, checks every column in the area and exports the playable world.">Le serveur officiel génère les chunks autour du point sélectionné, teste chaque colonne de la zone et exporte le monde jouable.</p><label class="check"><input type="checkbox" required> <span data-en="I accept the">J’accepte le</span> <a
+          href="https://www.minecraft.net/fr-fr/eula" target="_blank" rel="noreferrer" data-en="Minecraft EULA">CLUF de Minecraft</a> <span data-en="and agree to run the server locally.">et le lancement local.</span></label>
+      <div class="dialogfoot"><button type="button" id="noconsent" data-en="Close">Fermer</button><button class="primary" data-en="Run test">Lancer le test</button></div>
     </form>
   </dialog>
 </body>
